@@ -25,6 +25,7 @@ internal data class CameraSettingsUiState(
     val ultraHdr: SwitchSettingUiModel? = null,
     val hdrVideo: SwitchSettingUiModel? = null,
     val cameraSounds: SwitchSettingUiModel = SwitchSettingUiModel(),
+    val zoomDial: SwitchSettingUiModel = SwitchSettingUiModel(),
     val focusTimeout: ChoiceSettingUiModel<Long> = ChoiceSettingUiModel(
         selected = SettingsDefaults.FOCUS_TIMEOUT_SECONDS,
         options = persistentListOf(),

@@ -13,6 +13,8 @@ internal data class StoredCameraSettings(
     val focusTimeoutSeconds: Long? = null,
     @SerialName("volume_key_action")
     val volumeKeyAction: StoredVolumeKeyAction? = null,
+    @SerialName("zoom_control_style")
+    val zoomControlStyle: StoredZoomControlStyle? = null,
     @SerialName("self_timer_duration_seconds")
     val selfTimerDurationSeconds: Int? = null,
     @SerialName("timer_light")

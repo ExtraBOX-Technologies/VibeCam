@@ -110,11 +110,10 @@ internal fun ZoomDialControl(
         onPressChanged = onPressChanged,
     )
     val alpha by animateEnabledAlpha(enabled = enabled)
-    val valueDescription = rememberZoomFormat().format(value = value) + valueSuffix
 
     ZoomDialControlLayers(
         value = value,
-        valueDescription = valueDescription,
+        valueDescription = rememberZoomFormat().format(value = value) + valueSuffix,
         valueRange = valueRange,
         stops = stops,
         valueSuffix = valueSuffix,

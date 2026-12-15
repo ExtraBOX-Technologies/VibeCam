@@ -22,6 +22,7 @@ import androidx.compose.material.icons.outlined.Straighten
 import androidx.compose.material.icons.outlined.Tonality
 import androidx.compose.material.icons.outlined.TouchApp
 import androidx.compose.material.icons.outlined.VideoStable
+import androidx.compose.material.icons.outlined.ZoomIn
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -336,6 +337,17 @@ private fun controlsRows(
     onAction: (Action) -> Unit,
 ): List<SettingsRow> {
     return listOf(
+        SettingsRow(key = "zoom_dial") { shape, modifier ->
+            SwitchSettingItem(
+                setting = uiState.zoomDial,
+                title = stringResource(R.string.zoom_dial),
+                summary = stringResource(R.string.zoom_dial_desc),
+                icon = Icons.Outlined.ZoomIn,
+                shape = shape,
+                modifier = modifier,
+                onCheckedChange = { onAction(Action.ZoomDialToggled(it)) },
+            )
+        },
         SettingsRow(key = "focus_timeout") { shape, modifier ->
             SettingsClickableItem(
                 title = stringResource(R.string.camera_settings_focus_timeout),

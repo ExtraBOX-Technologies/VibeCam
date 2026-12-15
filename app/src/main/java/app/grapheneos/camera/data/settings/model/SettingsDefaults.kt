@@ -16,6 +16,8 @@ object SettingsDefaults {
 
     val VOLUME_KEY_ACTION = VolumeKeyAction.SHUTTER
 
+    val ZOOM_CONTROL_STYLE = ZoomControlStyle.DIAL
+
     val CAPTURE_MODE = CaptureMode.SPEED
 
     val ENABLED_BARCODE_FORMATS = setOf(BarcodeFormat.QR_CODE.name)

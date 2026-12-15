@@ -9,6 +9,7 @@ data class CameraSettings(
     val gridType: GridType = SettingsDefaults.GRID_TYPE,
     val focusTimeoutSeconds: Long = SettingsDefaults.FOCUS_TIMEOUT_SECONDS,
     val volumeKeyAction: VolumeKeyAction = SettingsDefaults.VOLUME_KEY_ACTION,
+    val zoomControlStyle: ZoomControlStyle = SettingsDefaults.ZOOM_CONTROL_STYLE,
     val selfTimerDuration: Duration = SettingsDefaults.SELF_TIMER_DURATION,
     val timerLight: Boolean = SettingsDefaults.TIMER_LIGHT,
     val enableCameraSounds: Boolean = SettingsDefaults.CAMERA_SOUNDS,

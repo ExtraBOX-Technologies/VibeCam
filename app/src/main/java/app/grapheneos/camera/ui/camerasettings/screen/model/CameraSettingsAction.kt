@@ -77,6 +77,10 @@ internal sealed interface CameraSettingsAction {
         override val enabled: Boolean,
     ) : SwitchToggled
 
+    data class ZoomDialToggled(
+        override val enabled: Boolean,
+    ) : SwitchToggled
+
     data class TimerLightToggled(
         override val enabled: Boolean,
     ) : SwitchToggled

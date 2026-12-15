@@ -13,6 +13,7 @@ import app.grapheneos.camera.data.permission.model.AppPermission
 import app.grapheneos.camera.data.permission.repository.PermissionRepository
 import app.grapheneos.camera.data.settings.model.CameraSettings
 import app.grapheneos.camera.data.settings.model.ModeSettings
+import app.grapheneos.camera.data.settings.model.ZoomControlStyle
 import app.grapheneos.camera.data.settings.repository.SettingsRepository
 import app.grapheneos.camera.domain.core.model.CameraEntryPoint
 import app.grapheneos.camera.domain.media.usecase.ChangeStorageLocation
@@ -180,6 +181,10 @@ internal class CameraSettingsViewModel @Inject constructor(
                 updateSettings { it.copy(enableCameraSounds = enabled) }
             }
 
+            is Action.ZoomDialToggled -> {
+                updateSettings { it.copy(zoomControlStyle = zoomControlStyle(dial = enabled)) }
+            }
+
             is Action.TimerLightToggled -> {
                 updateSettings { it.copy(timerLight = enabled) }
             }
@@ -288,6 +293,13 @@ internal class CameraSettingsViewModel @Inject constructor(
 
     private fun showDialog(dialog: Dialog?) {
         stateHolder.update { it.copy(dialog = dialog) }
+    }
+
+    private fun zoomControlStyle(dial: Boolean): ZoomControlStyle {
+        return when {
+            dial -> ZoomControlStyle.DIAL
+            else -> ZoomControlStyle.SLIDER
+        }
     }
 
     private fun updateSettings(transform: (CameraSettings) -> CameraSettings) {

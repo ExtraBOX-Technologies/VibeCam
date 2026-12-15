@@ -227,6 +227,8 @@
     <string name="camera_settings">Camera settings</string>
     <string name="camera_sounds">Camera Sounds</string>
     <string name="camera_sounds_desc">Shutter sound and other audio cues</string>
+    <string name="zoom_dial">Zoom dial</string>
+    <string name="zoom_dial_desc">Zoom with lens shortcuts and a dial instead of the slider</string>
     <string name="gyroscope_setting_desc">Occasionally get visual suggestions for straight/well-angled images</string>
     <string name="gyroscope_suggestions">Gyroscope Suggestions</string>
     <string name="image_quality">Image Quality</string>

@@ -4,6 +4,7 @@ import app.grapheneos.camera.data.camera.model.LensFeatures
 import app.grapheneos.camera.data.core.model.LensFacing
 import app.grapheneos.camera.data.media.repository.CapturedItemRepository
 import app.grapheneos.camera.data.settings.model.SettingsDefaults
+import app.grapheneos.camera.data.settings.model.ZoomControlStyle
 import app.grapheneos.camera.ui.camerasettings.screen.model.CameraSettingsState
 import app.grapheneos.camera.ui.camerasettings.screen.model.CameraSettingsUiState
 import app.grapheneos.camera.ui.camerasettings.screen.model.CaptureModeOption
@@ -52,6 +53,10 @@ internal class CameraSettingsUiStateMapperImpl @Inject constructor() : CameraSet
             cameraSounds = switchSetting(
                 checked = settings.enableCameraSounds,
                 default = SettingsDefaults.CAMERA_SOUNDS,
+            ),
+            zoomDial = switchSetting(
+                checked = settings.zoomControlStyle == ZoomControlStyle.DIAL,
+                default = SettingsDefaults.ZOOM_CONTROL_STYLE == ZoomControlStyle.DIAL,
             ),
             focusTimeout = focusTimeout(state),
             volumeKeyAction = volumeKeyAction(state),

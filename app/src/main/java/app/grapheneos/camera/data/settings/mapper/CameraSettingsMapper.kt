@@ -6,11 +6,13 @@ import app.grapheneos.camera.data.settings.model.CameraSettings
 import app.grapheneos.camera.data.settings.model.GridType
 import app.grapheneos.camera.data.settings.model.SettingsDefaults
 import app.grapheneos.camera.data.settings.model.VolumeKeyAction
+import app.grapheneos.camera.data.settings.model.ZoomControlStyle
 import app.grapheneos.camera.data.settings.store.StoredAspectRatio
 import app.grapheneos.camera.data.settings.store.StoredCameraSettings
 import app.grapheneos.camera.data.settings.store.StoredCaptureMode
 import app.grapheneos.camera.data.settings.store.StoredGridType
 import app.grapheneos.camera.data.settings.store.StoredVolumeKeyAction
+import app.grapheneos.camera.data.settings.store.StoredZoomControlStyle
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.seconds
 
@@ -31,6 +33,7 @@ internal class CameraSettingsMapperImpl @Inject constructor() : CameraSettingsMa
             focusTimeoutSeconds = stored.focusTimeoutSeconds
                 ?: SettingsDefaults.FOCUS_TIMEOUT_SECONDS,
             volumeKeyAction = map(stored.volumeKeyAction),
+            zoomControlStyle = map(stored.zoomControlStyle),
             selfTimerDuration = stored.selfTimerDurationSeconds?.seconds
                 ?: SettingsDefaults.SELF_TIMER_DURATION,
             timerLight = stored.timerLight ?: SettingsDefaults.TIMER_LIGHT,
@@ -70,6 +73,9 @@ internal class CameraSettingsMapperImpl @Inject constructor() : CameraSettingsMa
                 .takeUnless { it == SettingsDefaults.FOCUS_TIMEOUT_SECONDS },
             volumeKeyAction = settings.volumeKeyAction
                 .takeUnless { it == SettingsDefaults.VOLUME_KEY_ACTION }
+                ?.let(::map),
+            zoomControlStyle = settings.zoomControlStyle
+                .takeUnless { it == SettingsDefaults.ZOOM_CONTROL_STYLE }
                 ?.let(::map),
             selfTimerDurationSeconds = settings.selfTimerDuration
                 .takeUnless { it == SettingsDefaults.SELF_TIMER_DURATION }
@@ -193,6 +199,22 @@ internal class CameraSettingsMapperImpl @Inject constructor() : CameraSettingsMa
             VolumeKeyAction.ZOOM -> StoredVolumeKeyAction.ZOOM
             VolumeKeyAction.VOLUME -> StoredVolumeKeyAction.VOLUME
             VolumeKeyAction.OFF -> StoredVolumeKeyAction.OFF
+        }
+    }
+
+    private fun map(stored: StoredZoomControlStyle?): ZoomControlStyle {
+        return when (stored) {
+            StoredZoomControlStyle.SLIDER -> ZoomControlStyle.SLIDER
+            StoredZoomControlStyle.DIAL -> ZoomControlStyle.DIAL
+            StoredZoomControlStyle.UNKNOWN -> SettingsDefaults.ZOOM_CONTROL_STYLE
+            null -> SettingsDefaults.ZOOM_CONTROL_STYLE
+        }
+    }
+
+    private fun map(style: ZoomControlStyle): StoredZoomControlStyle {
+        return when (style) {
+            ZoomControlStyle.SLIDER -> StoredZoomControlStyle.SLIDER
+            ZoomControlStyle.DIAL -> StoredZoomControlStyle.DIAL
         }
     }
 }

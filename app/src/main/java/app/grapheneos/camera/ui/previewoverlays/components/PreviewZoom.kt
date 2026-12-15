@@ -10,6 +10,7 @@ import app.grapheneos.camera.ui.components.motion.POP_OUT
 import app.grapheneos.camera.ui.components.valuechip.ValueChip
 import app.grapheneos.camera.ui.components.zoom.ZoomControl
 import app.grapheneos.camera.ui.components.zoom.rememberZoomFormat
+import app.grapheneos.camera.ui.components.zoomdial.ZoomDialControl
 import app.grapheneos.camera.ui.previewoverlays.screen.model.PreviewOverlaysAction.ZoomAction as Action
 import app.grapheneos.camera.ui.previewoverlays.screen.model.ui.PreviewControlUiModel
 
@@ -30,6 +31,32 @@ internal fun PreviewZoom(
         expanded = zoom.isExpanded,
         showCurrentValue = zoom.isCurrentValueVisible,
         showContainer = showContainer,
+        animateValueChanges = !zoom.isPinching,
+        expandLabel = stringResource(R.string.zoom_expand),
+        onExpand = { onAction(Action.Expanded) },
+        onStopClick = { ratio -> onAction(Action.PresetSelected(ratio)) },
+        onPressChanged = { pressed ->
+            onAction(Action.ControlPressChanged(isPressed = pressed))
+        },
+        modifier = modifier,
+    )
+}
+
+@Composable
+internal fun PreviewZoomDial(
+    zoom: PreviewControlUiModel.Zoom,
+    zoomRatio: () -> Float,
+    onAction: (Action) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    ZoomDialControl(
+        value = zoomRatio().coerceIn(zoom.range),
+        onValueChange = { ratio -> onAction(Action.RatioChanged(ratio)) },
+        valueRange = zoom.range,
+        stops = zoom.presets,
+        valueSuffix = stringResource(R.string.zoom_value_suffix),
+        expanded = zoom.isExpanded,
+        showCurrentValue = zoom.isCurrentValueVisible,
         animateValueChanges = !zoom.isPinching,
         expandLabel = stringResource(R.string.zoom_expand),
         onExpand = { onAction(Action.Expanded) },

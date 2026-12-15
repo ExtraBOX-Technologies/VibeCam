@@ -37,6 +37,16 @@ internal fun PreviewControls(
     val zoom = control as? PreviewControlUiModel.Zoom
     val exposure = control as? PreviewControlUiModel.Exposure
 
+    if (zoom != null && zoom.isDial) {
+        PreviewZoomDial(
+            zoom = zoom,
+            zoomRatio = zoomRatio,
+            onAction = onAction,
+            modifier = modifier.fillMaxWidth(),
+        )
+        return
+    }
+
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally,

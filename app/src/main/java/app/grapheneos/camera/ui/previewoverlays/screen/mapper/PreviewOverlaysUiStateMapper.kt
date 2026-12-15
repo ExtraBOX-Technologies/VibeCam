@@ -1,6 +1,7 @@
 package app.grapheneos.camera.ui.previewoverlays.screen.mapper
 
 import app.grapheneos.camera.data.settings.model.GridType
+import app.grapheneos.camera.data.settings.model.ZoomControlStyle
 import app.grapheneos.camera.domain.camera.mapper.ZoomPresetsMapper
 import app.grapheneos.camera.ui.components.compositiongrid.model.CompositionGridPattern
 import app.grapheneos.camera.ui.components.focusindicator.model.FocusIndicatorAppearance
@@ -126,6 +127,7 @@ internal class PreviewOverlaysUiStateMapperImpl @Inject constructor(
             isCurrentValueVisible = state.zoom.pendingPreset == null,
             isExpanded = state.zoom.isExpanded,
             isPinching = state.zoom.isPreviewPinching,
+            isDial = state.settings.zoomControlStyle == ZoomControlStyle.DIAL,
         )
     }
 
