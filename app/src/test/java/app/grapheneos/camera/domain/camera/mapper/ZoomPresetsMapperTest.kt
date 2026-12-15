@@ -88,4 +88,38 @@ class ZoomPresetsMapperTest {
             ),
         )
     }
+
+    @Test
+    fun backCamera_withLensData_putsAPresetWhereEachLensTakesOver() {
+        val pixel = zoom.copy(
+            minZoomRatio = 0.5078f,
+            maxZoomRatio = 30f,
+            lensZoomRatios = listOf(0.508f, 1f, 1.016f, 2f, 4.508f, 9.016f),
+        )
+
+        assertEquals(
+            listOf(0.5078f, 1f, 2f, 4.508f),
+            mapper.map(
+                zoom = pixel,
+                lensFacing = LensFacing.BACK,
+            ),
+        )
+    }
+
+    @Test
+    fun lensData_outsideTheRange_isLeftOut() {
+        val narrow = zoom.copy(
+            minZoomRatio = 1f,
+            maxZoomRatio = 4f,
+            lensZoomRatios = listOf(0.5f, 1.02f, 4.5f),
+        )
+
+        assertEquals(
+            listOf(1f),
+            mapper.map(
+                zoom = narrow,
+                lensFacing = LensFacing.BACK,
+            ),
+        )
+    }
 }

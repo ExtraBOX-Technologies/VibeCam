@@ -5,6 +5,7 @@ import androidx.camera.core.CameraControl
 import androidx.camera.core.ZoomState
 import androidx.lifecycle.asFlow
 import app.grapheneos.camera.data.camera.mapper.CameraXStateMapper
+import app.grapheneos.camera.data.camera.mapper.LensZoomRatioMapper
 import app.grapheneos.camera.data.camera.model.CameraZoom
 import app.grapheneos.camera.data.camera.model.CameraZoomEvent
 import app.grapheneos.camera.data.camera.session.ZoomControl.Restoration
@@ -77,6 +78,8 @@ interface ZoomControl {
 
 internal class ZoomControlImpl @Inject constructor(
     private val cameraXStateMapper: CameraXStateMapper,
+    private val cameraLensSource: CameraLensSource,
+    private val lensZoomRatioMapper: LensZoomRatioMapper,
     @CameraSessionScope private val scope: CoroutineScope,
     @MainLooperDispatcher private val mainLooperDispatcher: CoroutineDispatcher,
 ) : ZoomControl {
@@ -88,6 +91,8 @@ internal class ZoomControlImpl @Inject constructor(
 
     override var zoom: CameraZoom? = null
         private set
+
+    private var lensZoomRatios: List<Float> = emptyList()
 
     override var lensFacing: LensFacing? = null
         private set
@@ -106,6 +111,9 @@ internal class ZoomControlImpl @Inject constructor(
     ) {
         detach()
         this.lensFacing = lensFacing
+        lensZoomRatios = cameraLensSource.lensesOf(cameraInfo = camera.cameraInfo)
+            ?.let { lenses -> lensZoomRatioMapper.map(lenses = lenses) }
+            .orEmpty()
         remembersZoom = restoration != Restoration.DISABLED
         control = camera.cameraControl
 
@@ -131,6 +139,7 @@ internal class ZoomControlImpl @Inject constructor(
         control = null
         zoom = null
         lensFacing = null
+        lensZoomRatios = emptyList()
         remembersZoom = false
     }
 
@@ -226,7 +235,7 @@ internal class ZoomControlImpl @Inject constructor(
 
     private fun onZoomState(state: ZoomState) {
         val previous = zoom
-        val reported = cameraXStateMapper.map(state)
+        val reported = cameraXStateMapper.map(state).copy(lensZoomRatios = lensZoomRatios)
         val current = when (previous) {
             null -> applyInitialRatio(
                 zoom = reported,
