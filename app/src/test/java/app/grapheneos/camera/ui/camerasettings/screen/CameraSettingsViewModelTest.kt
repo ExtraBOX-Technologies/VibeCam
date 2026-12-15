@@ -4,6 +4,7 @@ import android.net.Uri
 import androidx.core.os.BundleCompat
 import androidx.lifecycle.SavedStateHandle
 import app.grapheneos.camera.data.camera.model.CameraCapabilities
+import app.grapheneos.camera.data.camera.repository.LensReportRepositoryImpl
 import app.grapheneos.camera.data.core.model.AspectRatio
 import app.grapheneos.camera.data.core.model.CaptureMode
 import app.grapheneos.camera.data.media.model.StorageFolder
@@ -363,6 +364,7 @@ class CameraSettingsViewModelTest {
             storageSpaceRepository = storageSpaceRepository,
             changeStorageLocation = changeStorageLocation,
             revertToMediaStoreLocation = revertToMediaStoreLocation,
+            lensReportRepository = LensReportRepositoryImpl(),
             uiStateMapper = CameraSettingsUiStateMapperImpl(),
         )
     }

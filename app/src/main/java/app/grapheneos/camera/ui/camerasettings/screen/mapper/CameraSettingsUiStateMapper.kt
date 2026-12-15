@@ -1,5 +1,6 @@
 package app.grapheneos.camera.ui.camerasettings.screen.mapper
 
+import app.grapheneos.camera.data.camera.model.LensDataStatus
 import app.grapheneos.camera.data.camera.model.LensFeatures
 import app.grapheneos.camera.data.core.model.LensFacing
 import app.grapheneos.camera.data.media.repository.CapturedItemRepository
@@ -58,6 +59,7 @@ internal class CameraSettingsUiStateMapperImpl @Inject constructor() : CameraSet
                 checked = settings.zoomControlStyle == ZoomControlStyle.DIAL,
                 default = SettingsDefaults.ZOOM_CONTROL_STYLE == ZoomControlStyle.DIAL,
             ),
+            isLensDataInconsistent = state.lensReport?.status == LensDataStatus.INCONSISTENT,
             focusTimeout = focusTimeout(state),
             volumeKeyAction = volumeKeyAction(state),
             timerLight = switchSetting(

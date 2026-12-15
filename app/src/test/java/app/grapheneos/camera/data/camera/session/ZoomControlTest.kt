@@ -6,7 +6,6 @@ import androidx.camera.core.CameraInfo
 import androidx.camera.core.ZoomState
 import androidx.lifecycle.MutableLiveData
 import app.grapheneos.camera.data.camera.mapper.CameraXStateMapperImpl
-import app.grapheneos.camera.data.camera.mapper.LensZoomRatioMapperImpl
 import app.grapheneos.camera.data.camera.model.CameraZoomEvent
 import app.grapheneos.camera.data.camera.session.ZoomControl.Restoration
 import app.grapheneos.camera.data.core.model.LensFacing
@@ -594,8 +593,7 @@ class ZoomControlTest {
     private fun TestScope.createZoomControl(): ZoomControl {
         val zoomControl = ZoomControlImpl(
             cameraXStateMapper = CameraXStateMapperImpl(),
-            cameraLensSource = mockk(relaxed = true),
-            lensZoomRatioMapper = LensZoomRatioMapperImpl(),
+            cameraLensInspector = mockk(relaxed = true),
             scope = backgroundScope,
             mainLooperDispatcher = StandardTestDispatcher(testScheduler),
         )

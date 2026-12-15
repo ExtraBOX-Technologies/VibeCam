@@ -87,6 +87,8 @@ internal sealed interface CameraSettingsAction {
 
     data object DialogDismissed : CameraSettingsAction
 
+    data object LensDataNoticeClicked : CameraSettingsAction
+
     sealed interface DialogConfirmed : CameraSettingsAction
 
     data class GridConfirmed(

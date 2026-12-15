@@ -10,6 +10,7 @@ import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.CameraFront
 import androidx.compose.material.icons.outlined.CenterFocusWeak
 import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.GridOn
 import androidx.compose.material.icons.outlined.HdrOn
@@ -336,18 +337,7 @@ private fun controlsRows(
     uiState: UiState,
     onAction: (Action) -> Unit,
 ): List<SettingsRow> {
-    return listOf(
-        SettingsRow(key = "zoom_dial") { shape, modifier ->
-            SwitchSettingItem(
-                setting = uiState.zoomDial,
-                title = stringResource(R.string.zoom_dial),
-                summary = stringResource(R.string.zoom_dial_desc),
-                icon = Icons.Outlined.ZoomIn,
-                shape = shape,
-                modifier = modifier,
-                onCheckedChange = { onAction(Action.ZoomDialToggled(it)) },
-            )
-        },
+    return zoomRows(uiState, onAction) + listOf(
         SettingsRow(key = "focus_timeout") { shape, modifier ->
             SettingsClickableItem(
                 title = stringResource(R.string.camera_settings_focus_timeout),
@@ -505,3 +495,35 @@ private class SettingsRow(
     val key: String,
     val content: @Composable (shape: Shape, modifier: Modifier) -> Unit,
 )
+
+private fun zoomRows(
+    uiState: UiState,
+    onAction: (Action) -> Unit,
+): List<SettingsRow> {
+    val zoomDial = SettingsRow(key = "zoom_dial") { shape, modifier ->
+        SwitchSettingItem(
+            setting = uiState.zoomDial,
+            title = stringResource(R.string.zoom_dial),
+            summary = stringResource(R.string.zoom_dial_desc),
+            icon = Icons.Outlined.ZoomIn,
+            shape = shape,
+            modifier = modifier,
+            onCheckedChange = { onAction(Action.ZoomDialToggled(it)) },
+        )
+    }
+    val lensDataNotice = SettingsRow(key = "lens_data_notice") { shape, modifier ->
+        SettingsClickableItem(
+            title = stringResource(R.string.zoom_lens_data_notice_title),
+            summary = stringResource(R.string.zoom_lens_data_notice),
+            icon = Icons.Outlined.ErrorOutline,
+            shape = shape,
+            modifier = modifier,
+            onClick = { onAction(Action.LensDataNoticeClicked) },
+        )
+    }
+
+    return when {
+        uiState.isLensDataInconsistent -> listOf(zoomDial, lensDataNotice)
+        else -> listOf(zoomDial)
+    }
+}

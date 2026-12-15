@@ -9,4 +9,8 @@ internal sealed interface CameraSettingsScreenEffect {
     data object OpenAppSettings : OutsideSession
 
     data object PickStorageLocation : OutsideSession
+
+    data class CopyLensReport(
+        val details: String,
+    ) : CameraSettingsScreenEffect
 }

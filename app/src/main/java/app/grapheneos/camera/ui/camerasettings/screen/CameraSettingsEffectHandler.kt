@@ -1,13 +1,17 @@
 package app.grapheneos.camera.ui.camerasettings.screen
 
 import android.app.Activity
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
+import android.widget.Toast
 import androidx.activity.compose.LocalActivity
 import androidx.activity.result.ActivityResultLauncher
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import app.grapheneos.camera.R
 import app.grapheneos.camera.data.permission.model.AppPermission
 import app.grapheneos.camera.ui.camerasettings.screen.model.CameraSettingsScreenEffect as Effect
 
@@ -44,6 +48,7 @@ internal class CameraSettingsEffectHandlerImpl(
             is Effect.RequestLocationPermission -> requestLocationPermission()
             is Effect.OpenAppSettings -> openAppSettings()
             is Effect.PickStorageLocation -> storageLocationPicker.launch(null)
+            is Effect.CopyLensReport -> copyLensReport(details = effect.details)
         }
     }
 
@@ -56,5 +61,14 @@ internal class CameraSettingsEffectHandlerImpl(
             .setData(Uri.fromParts("package", activity.packageName, null))
 
         activity.startActivity(intent)
+    }
+
+    private fun copyLensReport(details: String) {
+        val clipboard = activity.getSystemService(ClipboardManager::class.java)
+
+        clipboard.setPrimaryClip(
+            ClipData.newPlainText(activity.getString(R.string.zoom_lens_data_label), details),
+        )
+        Toast.makeText(activity, R.string.copied_text_to_clipboard, Toast.LENGTH_SHORT).show()
     }
 }

@@ -1,6 +1,7 @@
 package app.grapheneos.camera.ui.camerasettings.screen.model
 
 import app.grapheneos.camera.data.camera.model.CameraCapabilities
+import app.grapheneos.camera.data.camera.model.CameraLensReport
 import app.grapheneos.camera.data.settings.model.CameraSettings
 import app.grapheneos.camera.data.settings.model.ModeSettings
 import app.grapheneos.camera.data.settings.model.SettingsDefaults
@@ -14,6 +15,7 @@ internal data class CameraSettingsState(
     val videoModeSettings: ModeSettings = ModeSettings(),
     val storage: StorageState? = null,
     val dialog: CameraSettingsDialog? = null,
+    val lensReport: CameraLensReport? = null,
 ) {
 
     // Only what this screen shows: the viewfinder's own choices are kept.

@@ -4,6 +4,7 @@ import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.grapheneos.camera.data.camera.repository.LensReportRepository
 import app.grapheneos.camera.data.core.model.CameraMode
 import app.grapheneos.camera.data.core.model.LensFacing
 import app.grapheneos.camera.data.core.model.ModeSlot
@@ -54,6 +55,7 @@ internal class CameraSettingsViewModel @Inject constructor(
     private val storageSpaceRepository: StorageSpaceRepository,
     private val changeStorageLocation: ChangeStorageLocation,
     private val revertToMediaStoreLocation: RevertToMediaStoreLocation,
+    lensReportRepository: LensReportRepository,
     uiStateMapper: CameraSettingsUiStateMapper,
 ) : ViewModel(),
     CameraSettingsScreenModel {
@@ -69,6 +71,7 @@ internal class CameraSettingsViewModel @Inject constructor(
                 ),
                 settings = settingsRepository.settings.value,
                 videoModeSettings = videoModeSettings(capabilities.lensFacing),
+                lensReport = lensReportRepository.report.value,
             )
         },
     )
@@ -127,6 +130,7 @@ internal class CameraSettingsViewModel @Inject constructor(
             is Action.DialogConfirmed -> onDialogConfirmed(action)
             is Action.DialogDismissed -> showDialog(null)
             is Action.StorageLocationClicked -> stateHolder.send(Effect.PickStorageLocation)
+            is Action.LensDataNoticeClicked -> copyLensReport()
             is Action.StorageLocationPicked -> onStorageLocationPicked(action.tree)
             is Action.StorageLocationResetClicked -> resetStorageLocation()
             is Action.LicensesClicked -> stateHolder.postNavEvent(NavEvent.OpenLicenses)
@@ -293,6 +297,12 @@ internal class CameraSettingsViewModel @Inject constructor(
 
     private fun showDialog(dialog: Dialog?) {
         stateHolder.update { it.copy(dialog = dialog) }
+    }
+
+    private fun copyLensReport() {
+        stateHolder.state.value.lensReport?.let { report ->
+            stateHolder.send(Effect.CopyLensReport(details = report.details()))
+        }
     }
 
     private fun zoomControlStyle(dial: Boolean): ZoomControlStyle {

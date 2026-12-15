@@ -6,6 +6,8 @@ import app.grapheneos.camera.data.camera.mapper.CameraXConstantsMapper
 import app.grapheneos.camera.data.camera.mapper.CameraXConstantsMapperImpl
 import app.grapheneos.camera.data.camera.mapper.CameraXStateMapper
 import app.grapheneos.camera.data.camera.mapper.CameraXStateMapperImpl
+import app.grapheneos.camera.data.camera.mapper.LensDataStatusMapper
+import app.grapheneos.camera.data.camera.mapper.LensDataStatusMapperImpl
 import app.grapheneos.camera.data.camera.mapper.LensZoomRatioMapper
 import app.grapheneos.camera.data.camera.mapper.LensZoomRatioMapperImpl
 import app.grapheneos.camera.data.camera.mapper.RecordingEventMapper
@@ -18,8 +20,12 @@ import app.grapheneos.camera.data.camera.repository.CameraProviderSource
 import app.grapheneos.camera.data.camera.repository.CameraProviderSourceImpl
 import app.grapheneos.camera.data.camera.repository.ExtensionAvailabilityRepository
 import app.grapheneos.camera.data.camera.repository.ExtensionAvailabilityRepositoryImpl
+import app.grapheneos.camera.data.camera.repository.LensReportRepository
+import app.grapheneos.camera.data.camera.repository.LensReportRepositoryImpl
 import app.grapheneos.camera.data.camera.session.CameraFeatureSupport
 import app.grapheneos.camera.data.camera.session.CameraFeatureSupportImpl
+import app.grapheneos.camera.data.camera.session.CameraLensInspector
+import app.grapheneos.camera.data.camera.session.CameraLensInspectorImpl
 import app.grapheneos.camera.data.camera.session.CameraLensSource
 import app.grapheneos.camera.data.camera.session.CameraLensSourceImpl
 import app.grapheneos.camera.data.camera.session.CameraSessionPlanFactory
@@ -152,6 +158,24 @@ internal abstract class CameraBindsModule {
     abstract fun bindLensZoomRatioMapper(
         impl: LensZoomRatioMapperImpl,
     ): LensZoomRatioMapper
+
+    @Binds
+    @Reusable
+    abstract fun bindCameraLensInspector(
+        impl: CameraLensInspectorImpl,
+    ): CameraLensInspector
+
+    @Binds
+    @Reusable
+    abstract fun bindLensDataStatusMapper(
+        impl: LensDataStatusMapperImpl,
+    ): LensDataStatusMapper
+
+    @Binds
+    @Singleton
+    abstract fun bindLensReportRepository(
+        impl: LensReportRepositoryImpl,
+    ): LensReportRepository
 
     @Binds
     @Reusable
