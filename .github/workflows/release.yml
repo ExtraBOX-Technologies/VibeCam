@@ -64,10 +64,19 @@ jobs:
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
+        # Obtainium shows the release's notes as the update's changelog. They come from the
+        # annotated tag's message; a lightweight tag falls back to GitHub's generated notes. The
+        # checkout can leave the tag lightweight, so fetch it again to read its message.
         run: |
+          git fetch --force origin "+refs/tags/$GITHUB_REF_NAME:refs/tags/$GITHUB_REF_NAME"
+          if [ "$(git cat-file -t "$GITHUB_REF_NAME")" = tag ]; then
+            notes=--notes-from-tag
+          else
+            notes=--generate-notes
+          fi
           gh release create "$GITHUB_REF_NAME" "VibeCam-$VERSION.apk" "VibeCam-$VERSION.apk.sha256" \
             --title "VibeCam $VERSION" \
-            --generate-notes
+            "$notes"
       - name: Remove the signing key
         if: always()
         run: rm -f "$RUNNER_TEMP/release.jks" keystore.properties
