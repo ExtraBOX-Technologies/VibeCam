@@ -79,11 +79,11 @@ class ViewfinderUiStateMapperTest {
 
     @Test
     fun recordingTimer_showsTheRecordedDuration() {
-        assertEquals("00:00", map().recording.timerText)
+        assertEquals(Duration.ZERO, map().recording.elapsed)
         assertEquals(
-            "01:05",
+            65.seconds,
             map(recording = ViewfinderRecordingState(duration = 65.seconds))
-                .recording.timerText,
+                .recording.elapsed,
         )
     }
 

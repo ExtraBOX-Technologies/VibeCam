@@ -218,8 +218,6 @@ internal class ViewfinderViewRenderer(
         activity.micOffIcon.visibility = visibleOrGone(recording.micOffIconVisible)
         activity.muteToggle.visibility = visibleOrGone(recording.muteToggleVisible)
         activity.setMuteToggleState(muted = recording.isMuted)
-        activity.timerView.visibility = visibleOrGone(recording.timerVisible)
-        activity.timerView.text = recording.timerText
     }
 
     private fun renderKeepScreenOn(keepScreenOn: Boolean) {

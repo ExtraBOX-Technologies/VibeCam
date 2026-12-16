@@ -13,7 +13,6 @@ import app.grapheneos.camera.ui.viewfinder.screen.model.ui.QrUiModel
 import app.grapheneos.camera.ui.viewfinder.screen.model.ui.RecordingUiModel
 import app.grapheneos.camera.ui.viewfinder.screen.model.ui.SelfTimerUiModel
 import app.grapheneos.camera.ui.viewfinder.screen.model.ui.ThirdOptionUiModel
-import app.grapheneos.camera.util.formatVideoDuration
 import javax.inject.Inject
 import kotlin.time.Duration
 import kotlinx.collections.immutable.toImmutableSet
@@ -225,11 +224,12 @@ internal class ViewfinderUiStateMapperImpl @Inject constructor() : ViewfinderUiS
 
         return RecordingUiModel(
             isActive = recording.isActive(),
+            isPaused = recording.isPaused,
             isMuted = recording.isMuted,
             muteToggleVisible = recording.isRecording() && includeAudio,
             micOffIconVisible = !state.isQrMode() && state.isVideoMode() && !includeAudio,
             timerVisible = !state.isQrMode() && recording.isRecording(),
-            timerText = formatVideoDuration(recording.duration.inWholeSeconds),
+            elapsed = recording.duration,
         )
     }
 

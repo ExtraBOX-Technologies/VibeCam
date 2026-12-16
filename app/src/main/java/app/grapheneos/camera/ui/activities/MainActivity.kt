@@ -239,9 +239,6 @@ open class MainActivity : AppCompatActivity() {
     val captureButton: CaptureButton
         get() = binding.captureButton
 
-    val timerView: TextView
-        get() = binding.timer
-
     val thirdOption: View
         get() = binding.thirdOption
 

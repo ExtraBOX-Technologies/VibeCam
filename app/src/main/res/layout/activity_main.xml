@@ -324,22 +324,6 @@
 
         </FrameLayout>
 
-        <TextView
-            android:id="@+id/timer"
-            android:layout_marginEnd="12dp"
-            android:layout_marginTop="12dp"
-            android:paddingHorizontal="8dp"
-            android:paddingVertical="2dp"
-            android:background="@drawable/timer"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_below="@id/three_buttons"
-            android:layout_centerHorizontal="true"
-            android:visibility="gone"
-            android:textColor="@android:color/white"
-            android:textSize="16sp"
-            android:text="@string/start_value_timer"/>
-
         <LinearLayout
             android:id="@+id/qr_scan_toggles"
             android:layout_width="match_parent"

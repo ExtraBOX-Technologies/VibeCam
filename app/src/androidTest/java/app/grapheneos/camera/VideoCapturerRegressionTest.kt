@@ -174,8 +174,8 @@ class VideoCapturerRegressionTest {
             scenario.onActivity { activity ->
                 assertTrue(isRecording(activity))
                 assertEquals(
-                    activity.getString(R.string.start_value_timer),
-                    activity.timerView.text.toString(),
+                    Duration.ZERO,
+                    activity.viewfinder.uiState.value.recording.elapsed,
                 )
                 setPaused(activity, paused = false)
                 stopRecording(activity)
@@ -258,9 +258,7 @@ class VideoCapturerRegressionTest {
                 activity.tunePlayer = immediateTunePlayer()
                 activity.viewfinder.onAction(RecordingAction.RecordingRequested)
             }
-            waitUntil(scenario, "recording UI is shown") {
-                it.timerView.visibility == View.VISIBLE
-            }
+            waitUntil(scenario, "recording UI is shown") { hasRecordingStarted(it) }
 
             scenario.onActivity { stopRecording(it) }
             waitUntil(scenario, "recording is finalized") { !isRecording(it) }
@@ -368,7 +366,7 @@ class VideoCapturerRegressionTest {
             waitUntil(scenario, "recording has started") { hasRecordingStarted(it) }
             // A recording that wrote nothing is thrown away, and leaves no preview to defer
             waitUntil(scenario, "recording has content") {
-                it.viewfinder.uiState.value.recording.timerText != "00:00"
+                it.viewfinder.uiState.value.recording.elapsed >= 1.seconds
             }
 
             // Stops the activity, which stops the recording; the finalize event that used to crash
