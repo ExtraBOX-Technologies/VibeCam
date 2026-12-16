@@ -95,7 +95,6 @@ import app.grapheneos.camera.ui.viewfinder.screen.ViewfinderViewRenderer
 import app.grapheneos.camera.ui.viewfinder.screen.model.ViewfinderAction.CameraAction
 import app.grapheneos.camera.ui.viewfinder.screen.model.ViewfinderAction.CaptureAction
 import app.grapheneos.camera.ui.viewfinder.screen.model.ViewfinderAction.LifecycleAction
-import app.grapheneos.camera.ui.viewfinder.screen.model.ViewfinderAction.RecordingAction
 import app.grapheneos.camera.ui.viewfinder.screen.model.ViewfinderAction.SettingsAction
 import app.grapheneos.camera.ui.viewfinder.screen.model.ViewfinderUiState
 import app.grapheneos.camera.ui.viewfinder.screen.model.input.ThumbnailSize
@@ -259,9 +258,6 @@ open class MainActivity : AppCompatActivity() {
 
     val cbCross: ImageView
         get() = binding.captureButtonCross
-
-    val muteToggle: ShapeableImageView
-        get() = binding.muteToggle
 
     val micOffIcon: ImageView
         get() = binding.micOff
@@ -688,10 +684,6 @@ open class MainActivity : AppCompatActivity() {
         azToggle.key = BarcodeFormat.AZTEC.name
 
         selectBarcodeFormatToggles()
-
-        muteToggle.setOnClickListener {
-            viewfinder.onAction(RecordingAction.MuteToggleClicked)
-        }
     }
 
     private fun cancelButtonTopMargin(windowInsets: WindowInsetsCompat): Int {
@@ -814,24 +806,6 @@ open class MainActivity : AppCompatActivity() {
     fun setThirdCircleIcon(@DrawableRes icon: Int, @StringRes description: Int) {
         binding.thirdCircle.setImageResource(icon)
         binding.thirdCircle.contentDescription = getString(description)
-    }
-
-    /**
-     * The mute toggle signals its state through an icon, a background colour and a tooltip, and a
-     * tooltip is supplementary text rather than a view's label, so the state was never described
-     * to accessibility services at all. Set all four together here so they cannot drift apart.
-     */
-    fun setMuteToggleState(muted: Boolean) {
-        muteToggle.setImageResource(if (muted) R.drawable.mic_off else R.drawable.mic_on)
-        muteToggle.setBackgroundColor(
-            if (muted) getColor(android.R.color.darker_gray) else getColor(R.color.red)
-        )
-        muteToggle.tooltipText = getString(
-            if (muted) R.string.tap_to_unmute_audio else R.string.tap_to_mute_audio
-        )
-        muteToggle.contentDescription = getString(
-            if (muted) R.string.unmute_audio else R.string.mute_audio
-        )
     }
 
     fun showMessage(message: String) {

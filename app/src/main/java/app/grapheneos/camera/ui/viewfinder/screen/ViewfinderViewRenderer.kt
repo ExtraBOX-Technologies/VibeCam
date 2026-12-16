@@ -216,8 +216,6 @@ internal class ViewfinderViewRenderer(
 
     private fun renderRecording(recording: RecordingUiModel) {
         activity.micOffIcon.visibility = visibleOrGone(recording.micOffIconVisible)
-        activity.muteToggle.visibility = visibleOrGone(recording.muteToggleVisible)
-        activity.setMuteToggleState(muted = recording.isMuted)
     }
 
     private fun renderKeepScreenOn(keepScreenOn: Boolean) {
@@ -355,7 +353,6 @@ internal class ViewfinderViewRenderer(
             activity.cancelButtonView,
             activity.thirdOption,
             activity.micOffIcon,
-            activity.muteToggle,
         )
     }
 

@@ -52,6 +52,7 @@ import app.grapheneos.camera.ui.viewfinder.components.RecordingTimer
 import app.grapheneos.camera.ui.viewfinder.components.ViewfinderBottomRow
 import app.grapheneos.camera.ui.viewfinder.screen.ViewfinderOverlay
 import app.grapheneos.camera.ui.viewfinder.screen.ViewfinderScreenModel
+import app.grapheneos.camera.ui.viewfinder.screen.model.ViewfinderAction.RecordingAction
 import app.grapheneos.camera.ui.viewfinder.screen.model.ViewfinderAction.SettingsAction
 import app.grapheneos.camera.ui.viewfinder.screen.model.ViewfinderUiState
 
@@ -76,6 +77,7 @@ internal fun CameraOverlay(
         val controlsShown = uiState.isSettingsPanelAvailable && !uiState.captureResult.visible
         val isModeSwitching = uiState.modeTabs.isSwitching
         val statusBarVisible = controlsShown && !uiState.recording.isActive && !isModeSwitching
+        val bottomRowShown = !uiState.recording.isActive || uiState.recording.muteToggleVisible
         val controlsEnabled = sheetState.isHidden &&
             !uiState.preview.lastFrameVisible &&
             !isModeSwitching
@@ -106,7 +108,7 @@ internal fun CameraOverlay(
                     },
                 )
             }
-            if (controlsShown && !uiState.recording.isActive) {
+            if (controlsShown && bottomRowShown) {
                 BottomRowLayer(
                     uiState = uiState,
                     insets = insets,
@@ -114,6 +116,9 @@ internal fun CameraOverlay(
                         if (controlsEnabled) {
                             viewfinder.onAction(SettingsAction.QuickSettingsButtonClicked)
                         }
+                    },
+                    onMuteToggleClick = {
+                        viewfinder.onAction(RecordingAction.MuteToggleClicked)
                     },
                 )
             }
@@ -232,16 +237,22 @@ private fun BoxScope.BottomRowLayer(
     uiState: ViewfinderUiState,
     insets: CameraOverlayInsets,
     onQuickSettingsClick: () -> Unit,
+    onMuteToggleClick: () -> Unit,
 ) {
     SelfIlluminationTheme(
         selfIlluminating = uiState.isSelfIlluminating,
     ) {
-        ViewfinderBottomRow(
-            isVideoMode = uiState.mode.isVideo,
-            onQuickSettingsClick = onQuickSettingsClick,
-            modifier = Modifier
-                .align(Alignment.BottomStart)
-                .padding(bottom = insets.bottomRow),
-        )
+        ProvideContentRotation(degrees = uiState.iconRotationDegrees) {
+            ViewfinderBottomRow(
+                isVideoMode = uiState.mode.isVideo,
+                showsMuteToggle = uiState.recording.muteToggleVisible,
+                isMuted = uiState.recording.isMuted,
+                onQuickSettingsClick = onQuickSettingsClick,
+                onMuteToggleClick = onMuteToggleClick,
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(bottom = insets.bottomRow),
+            )
+        }
     }
 }

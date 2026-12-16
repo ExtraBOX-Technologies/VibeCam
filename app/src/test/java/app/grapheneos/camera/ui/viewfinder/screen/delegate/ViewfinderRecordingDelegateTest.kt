@@ -260,7 +260,7 @@ class ViewfinderRecordingDelegateTest {
     }
 
     @Test
-    fun toggleMute_saysWhetherTheRecordingIsMutedNow() {
+    fun toggleMute_mutesWithoutAMessageOverTheToggle() {
         runTest {
             val delegate = createDelegate()
             val effects = collectEffects(stateHolder)
@@ -274,13 +274,7 @@ class ViewfinderRecordingDelegateTest {
                 videoRecorder.setMuted(true)
                 videoRecorder.setMuted(false)
             }
-            assertEquals(
-                listOf(
-                    Effect.ShowMessage(R.string.video_audio_recording_muted),
-                    Effect.ShowMessage(R.string.video_audio_recording_unmuted),
-                ),
-                effects,
-            )
+            assertEquals(emptyList<Effect>(), effects)
         }
     }
 

@@ -141,15 +141,6 @@ internal class ViewfinderRecordingDelegateImpl @Inject constructor(
         val muted = !recording.isMuted
         update { it.copy(isMuted = muted) }
         videoRecorder.setMuted(muted)
-
-        postEffect(
-            Effect.ShowMessage(
-                when {
-                    muted -> R.string.video_audio_recording_muted
-                    else -> R.string.video_audio_recording_unmuted
-                },
-            ),
-        )
     }
 
     // The recorder only reports the stop once the file is finalized, which takes half a second
