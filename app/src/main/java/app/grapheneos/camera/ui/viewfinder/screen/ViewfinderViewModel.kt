@@ -406,6 +406,7 @@ class ViewfinderViewModel @AssistedInject constructor(
     private fun onFlipCameraClicked() {
         when {
             state.isQrMode() -> settingsDelegate.toggleScanAllCodes()
+            state.recording.isStopping() -> Unit
             state.recording.isActive() -> recordingDelegate.setPaused(!state.recording.isPaused)
 
             else -> {
@@ -444,6 +445,7 @@ class ViewfinderViewModel @AssistedInject constructor(
 
     private fun onThirdCircleClicked() {
         when {
+            state.recording.isStopping() -> Unit
             state.recording.isActive() -> takePicture()
             state.isCaptureSession -> Unit
             else -> galleryDelegate.openGallery()
@@ -452,6 +454,7 @@ class ViewfinderViewModel @AssistedInject constructor(
 
     private fun onThirdCircleLongClicked() {
         when {
+            state.recording.isStopping() -> Unit
             state.recording.isActive() -> takePicture()
             state.isCaptureSession -> Unit
             else -> galleryDelegate.shareLastCapturedItem()

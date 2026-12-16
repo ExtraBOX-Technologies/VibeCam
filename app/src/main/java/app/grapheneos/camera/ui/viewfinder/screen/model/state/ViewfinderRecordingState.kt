@@ -20,4 +20,8 @@ data class ViewfinderRecordingState(
     fun isRecording(): Boolean {
         return phase == RecordingPhase.RECORDING
     }
+
+    fun isStopping(): Boolean {
+        return phase == RecordingPhase.STOPPING
+    }
 }

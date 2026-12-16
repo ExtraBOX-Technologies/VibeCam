@@ -414,6 +414,21 @@ class ViewfinderUiStateMapperTest {
     }
 
     @Test
+    fun stoppingRecording_dropsTheRecordingLookButKeepsTheScreenOn() {
+        val state = map(
+            mode = CameraMode.VIDEO,
+            recording = ViewfinderRecordingState(phase = RecordingPhase.STOPPING),
+        )
+
+        assertFalse(state.recording.timerVisible)
+        assertFalse(state.captureButton.recording)
+        assertFalse(state.captureButton.enabled)
+        assertEquals(R.string.start_recording, state.captureButton.description)
+        assertEquals(R.drawable.option_circle, state.thirdOption.icon)
+        assertTrue(state.keepScreenOn)
+    }
+
+    @Test
     fun startingRecording_keepsTheScreenOnBeforeTheChromeChanges() {
         val state = map(
             mode = CameraMode.VIDEO,

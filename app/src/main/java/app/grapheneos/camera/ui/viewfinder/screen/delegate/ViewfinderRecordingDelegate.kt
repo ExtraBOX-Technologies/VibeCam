@@ -152,7 +152,12 @@ internal class ViewfinderRecordingDelegateImpl @Inject constructor(
         )
     }
 
+    // The recorder only reports the stop once the file is finalized, which takes half a second
+    // after a long recording; the screen stops looking like it is recording at the tap.
     override fun requestStop() {
+        if (state.recording.isActive()) {
+            update { it.copy(phase = RecordingPhase.STOPPING) }
+        }
         videoRecorder.stop()
     }
 
@@ -176,7 +181,7 @@ internal class ViewfinderRecordingDelegateImpl @Inject constructor(
         when (event) {
             is RecordedVideoEvent.OutputUnavailable -> onOutputUnavailable()
             is RecordedVideoEvent.Abandoned -> markStopped()
-            is RecordedVideoEvent.Started -> update { it.copy(phase = RecordingPhase.RECORDING) }
+            is RecordedVideoEvent.Started -> onRecordingStarted()
             is RecordedVideoEvent.Progressed -> update { it.copy(duration = event.duration) }
             is RecordedVideoEvent.Finished -> onRecordingFinished(event.outcome)
             is RecordedVideoEvent.Saved -> onRecordingSaved(event)
@@ -193,6 +198,12 @@ internal class ViewfinderRecordingDelegateImpl @Inject constructor(
                 update { it.copy(isSaving = false) }
                 postEffect(Effect.ShowMessage(R.string.unable_to_save_video))
             }
+        }
+    }
+
+    private fun onRecordingStarted() {
+        if (!state.recording.isStopping()) {
+            update { it.copy(phase = RecordingPhase.RECORDING) }
         }
     }
 

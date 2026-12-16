@@ -83,6 +83,48 @@ class ViewfinderRecordingDelegateTest {
     }
 
     @Test
+    fun requestStop_stopsLookingLikeARecordingBeforeTheFileIsFinalized() {
+        runTest {
+            val delegate = createDelegate()
+            delegate.requestRecording()
+            recorderEvents.emit(RecordedVideoEvent.Started)
+
+            delegate.requestStop()
+
+            assertEquals(RecordingPhase.STOPPING, recording().phase)
+            assertTrue(recording().isActive())
+            verify { videoRecorder.stop() }
+
+            recorderEvents.emit(RecordedVideoEvent.Finished(outcome = RecordingOutcome.Saved))
+            assertEquals(RecordingPhase.IDLE, recording().phase)
+        }
+    }
+
+    @Test
+    fun aStopBeforeTheRecordingStarts_survivesTheStart() {
+        runTest {
+            val delegate = createDelegate()
+            delegate.requestRecording()
+
+            delegate.requestStop()
+            recorderEvents.emit(RecordedVideoEvent.Started)
+
+            assertEquals(RecordingPhase.STOPPING, recording().phase)
+        }
+    }
+
+    @Test
+    fun requestStop_outsideARecording_staysIdle() {
+        runTest {
+            val delegate = createDelegate()
+
+            delegate.requestStop()
+
+            assertEquals(RecordingPhase.IDLE, recording().phase)
+        }
+    }
+
+    @Test
     fun markStopped_beforeTheRecordingStarted_returnsToIdle() {
         runTest {
             val delegate = createDelegate()

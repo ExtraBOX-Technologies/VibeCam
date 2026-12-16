@@ -75,8 +75,10 @@ internal class ViewfinderUiStateMapperImpl @Inject constructor() : ViewfinderUiS
         val isTorchOn = state.session.isTorchOn
         val common = CaptureButtonUiModel(
             visible = !state.capture.hasResult() && !state.capture.isShutterHeld,
-            enabled = !state.capture.isTakingPicture && !state.capture.isShutterHeld,
-            recording = state.recording.isActive(),
+            enabled = !state.capture.isTakingPicture &&
+                !state.capture.isShutterHeld &&
+                !state.recording.isStopping(),
+            recording = state.recording.isActive() && !state.recording.isStopping(),
         )
 
         return when {
