@@ -169,10 +169,6 @@ internal class CameraSettingsViewModel @Inject constructor(
                 updateSettings { it.copy(keepSelfiesAsSeen = enabled) }
             }
 
-            is Action.VideoStabilizationToggled -> {
-                updateSettings { it.copy(enableEis = enabled) }
-            }
-
             is Action.UltraHdrToggled -> {
                 updateSettings { it.copy(ultraHdr = enabled) }
             }
@@ -233,6 +229,15 @@ internal class CameraSettingsViewModel @Inject constructor(
 
             is Action.VolumeKeyActionConfirmed -> {
                 updateSettings { it.copy(volumeKeyAction = action.action) }
+            }
+
+            is Action.VideoStabilizationConfirmed -> {
+                updateSettings {
+                    it.copy(
+                        enableEis = action.enabled,
+                        strongStabilization = action.strong,
+                    )
+                }
             }
 
             is Action.ResetSettingsConfirmed -> {

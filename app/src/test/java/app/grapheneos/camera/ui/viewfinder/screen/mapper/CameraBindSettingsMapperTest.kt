@@ -98,6 +98,7 @@ class CameraBindSettingsMapperTest {
                 quality = VideoQuality.UHD,
                 frameRate = VideoFrameRate.FPS_60,
                 stabilization = true,
+                strongStabilization = false,
                 hdr = true,
                 mirrorOnFrontCamera = true,
             ),

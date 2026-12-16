@@ -37,6 +37,10 @@ internal sealed interface CameraSettingsAction {
         override val dialog: CameraSettingsDialog = CameraSettingsDialog.VolumeKeyAction
     }
 
+    data object VideoStabilizationClicked : DialogSettingClicked {
+        override val dialog: CameraSettingsDialog = CameraSettingsDialog.VideoStabilization
+    }
+
     data object ResetSettingsClicked : DialogSettingClicked {
         override val dialog: CameraSettingsDialog = CameraSettingsDialog.ResetSettings
     }
@@ -58,10 +62,6 @@ internal sealed interface CameraSettingsAction {
     ) : SwitchToggled
 
     data class KeepSelfiesAsSeenToggled(
-        override val enabled: Boolean,
-    ) : SwitchToggled
-
-    data class VideoStabilizationToggled(
         override val enabled: Boolean,
     ) : SwitchToggled
 
@@ -110,6 +110,11 @@ internal sealed interface CameraSettingsAction {
 
     data class VolumeKeyActionConfirmed(
         val action: VolumeKeyAction,
+    ) : DialogConfirmed
+
+    data class VideoStabilizationConfirmed(
+        val enabled: Boolean,
+        val strong: Boolean,
     ) : DialogConfirmed
 
     data object ResetSettingsConfirmed : DialogConfirmed

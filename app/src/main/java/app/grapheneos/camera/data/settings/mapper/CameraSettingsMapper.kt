@@ -40,6 +40,8 @@ internal class CameraSettingsMapperImpl @Inject constructor() : CameraSettingsMa
             enableCameraSounds = stored.enableCameraSounds ?: SettingsDefaults.CAMERA_SOUNDS,
             includeAudio = stored.includeAudio ?: SettingsDefaults.INCLUDE_AUDIO,
             enableEis = stored.enableEis ?: SettingsDefaults.ENABLE_EIS,
+            strongStabilization = stored.strongStabilization
+                ?: SettingsDefaults.STRONG_STABILIZATION,
             hdrVideo = stored.hdrVideo ?: SettingsDefaults.HDR_VIDEO,
             captureMode = captureMode(stored),
             selectHighestResolution = stored.selectHighestResolution
@@ -89,6 +91,8 @@ internal class CameraSettingsMapperImpl @Inject constructor() : CameraSettingsMa
                 .takeUnless { it == SettingsDefaults.INCLUDE_AUDIO },
             enableEis = settings.enableEis
                 .takeUnless { it == SettingsDefaults.ENABLE_EIS },
+            strongStabilization = settings.strongStabilization
+                .takeUnless { it == SettingsDefaults.STRONG_STABILIZATION },
             hdrVideo = settings.hdrVideo
                 .takeUnless { it == SettingsDefaults.HDR_VIDEO },
             captureMode = settings.captureMode

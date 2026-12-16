@@ -279,18 +279,18 @@ private fun videoQualityRows(
     return listOfNotNull(
         uiState.videoStabilization?.let { videoStabilization ->
             SettingsRow(key = "video_stabilization") { shape, modifier ->
-                SwitchSettingItem(
-                    setting = videoStabilization,
+                SettingsClickableItem(
                     title = stringResource(R.string.camera_settings_video_stabilization),
-                    summary = stringResource(R.string.camera_settings_video_stabilization_summary),
+                    summary = stringResource(uiState.videoStabilizationStrength.selected.label),
                     label = availabilityLabel(
                         R.string.camera_settings_video_only,
                         videoStabilization,
                     ),
                     icon = Icons.Outlined.VideoStable,
+                    isChanged = uiState.videoStabilizationStrength.isChanged,
                     shape = shape,
                     modifier = modifier,
-                    onCheckedChange = { onAction(Action.VideoStabilizationToggled(it)) },
+                    onClick = { onAction(Action.VideoStabilizationClicked) },
                 )
             }
         },

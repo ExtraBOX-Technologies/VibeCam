@@ -17,6 +17,7 @@ import app.grapheneos.camera.ui.camerasettings.screen.model.PhotoResolutionUiMod
 import app.grapheneos.camera.ui.camerasettings.screen.model.StorageLocationUiModel
 import app.grapheneos.camera.ui.camerasettings.screen.model.StorageSpaceUiModel
 import app.grapheneos.camera.ui.camerasettings.screen.model.SwitchSettingUiModel
+import app.grapheneos.camera.ui.camerasettings.screen.model.VideoStabilizationOption
 import app.grapheneos.camera.ui.camerasettings.screen.model.VolumeKeyActionOption
 import javax.inject.Inject
 import kotlinx.collections.immutable.toImmutableList
@@ -49,6 +50,7 @@ internal class CameraSettingsUiStateMapperImpl @Inject constructor() : CameraSet
             photoQuality = photoQuality(state),
             captureMode = captureMode(state),
             videoStabilization = videoStabilization(state),
+            videoStabilizationStrength = videoStabilizationStrength(state),
             ultraHdr = ultraHdr(state),
             hdrVideo = hdrVideo(state),
             cameraSounds = switchSetting(
@@ -166,6 +168,25 @@ internal class CameraSettingsUiStateMapperImpl @Inject constructor() : CameraSet
             checked = state.settings.enableEis,
             default = SettingsDefaults.ENABLE_EIS,
             isSupported = { it.isVideoStabilizationSupported },
+        )
+    }
+
+    private fun videoStabilizationStrength(
+        state: CameraSettingsState,
+    ): ChoiceSettingUiModel<VideoStabilizationOption> {
+        val selected = VideoStabilizationOption.of(
+            enabled = state.settings.enableEis,
+            strong = state.settings.strongStabilization,
+        )
+        val default = VideoStabilizationOption.of(
+            enabled = SettingsDefaults.ENABLE_EIS,
+            strong = SettingsDefaults.STRONG_STABILIZATION,
+        )
+
+        return ChoiceSettingUiModel(
+            selected = selected,
+            options = VideoStabilizationOption.entries.toImmutableList(),
+            isChanged = selected != default,
         )
     }
 

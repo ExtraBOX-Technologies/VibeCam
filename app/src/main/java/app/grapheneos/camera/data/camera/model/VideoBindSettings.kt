@@ -7,6 +7,7 @@ data class VideoBindSettings(
     val quality: VideoQuality,
     val frameRate: VideoFrameRate,
     val stabilization: Boolean,
+    val strongStabilization: Boolean,
     val hdr: Boolean,
     val mirrorOnFrontCamera: Boolean,
 )

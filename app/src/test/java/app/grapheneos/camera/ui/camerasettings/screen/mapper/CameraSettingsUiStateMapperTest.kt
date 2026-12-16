@@ -22,6 +22,7 @@ import app.grapheneos.camera.ui.camerasettings.screen.model.PhotoResolutionUiMod
 import app.grapheneos.camera.ui.camerasettings.screen.model.StorageSpaceUiModel
 import app.grapheneos.camera.ui.camerasettings.screen.model.StorageState
 import app.grapheneos.camera.ui.camerasettings.screen.model.SwitchSettingUiModel
+import app.grapheneos.camera.ui.camerasettings.screen.model.VideoStabilizationOption
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -204,6 +205,25 @@ class CameraSettingsUiStateMapperTest {
         assertEquals(
             SwitchSettingUiModel(checked = false, isChanged = true),
             supported.videoStabilization,
+        )
+    }
+
+    @Test
+    fun videoStabilization_offersOffStandardAndStrong_withStandardAsTheDefault() {
+        fun selected(settings: CameraSettings): VideoStabilizationOption {
+            return mapper.map(CameraSettingsState(settings = settings))
+                .videoStabilizationStrength
+                .selected
+        }
+
+        assertEquals(VideoStabilizationOption.STANDARD, selected(CameraSettings()))
+        assertEquals(VideoStabilizationOption.OFF, selected(CameraSettings(enableEis = false)))
+        assertEquals(
+            VideoStabilizationOption.STRONG,
+            selected(CameraSettings(strongStabilization = true)),
+        )
+        assertFalse(
+            mapper.map(CameraSettingsState()).videoStabilizationStrength.isChanged,
         )
     }
 

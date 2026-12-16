@@ -40,6 +40,8 @@ object SettingsDefaults {
 
     const val ENABLE_EIS = true
 
+    const val STRONG_STABILIZATION = false
+
     const val HDR_VIDEO = false
 
     const val SELECT_HIGHEST_RESOLUTION = false

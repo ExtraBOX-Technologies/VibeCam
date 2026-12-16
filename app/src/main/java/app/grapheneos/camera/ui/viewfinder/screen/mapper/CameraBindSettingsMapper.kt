@@ -39,6 +39,7 @@ internal class CameraBindSettingsMapperImpl @Inject constructor() : CameraBindSe
                 quality = state.modeSettings.videoQuality,
                 frameRate = state.modeSettings.videoFrameRate,
                 stabilization = settings.enableEis,
+                strongStabilization = settings.strongStabilization,
                 hdr = settings.hdrVideo,
                 mirrorOnFrontCamera = settings.keepSelfiesAsSeen,
             ).takeIf { !state.isQrMode() && state.isVideoMode() },

@@ -17,6 +17,7 @@ sealed interface FeatureGroupRequest {
     data class Requested(
         val videoQualityFeature: GroupableFeature?,
         val stabilization: Boolean,
+        val strongStabilization: Boolean,
         val hdr: Boolean,
         val highFrameRate: Boolean,
     ) : FeatureGroupRequest {

@@ -95,6 +95,19 @@ class CameraSessionPlanFactoryTest {
     }
 
     @Test
+    fun create_aFeatureGroupSessionWithStandardStabilization_neverAsksForPreviewStabilization() {
+        val plan = buildPlan(featureGroupRequest(strongStabilization = false))
+
+        assertEquals(
+            listOf(
+                GroupableFeatures.UHD_RECORDING,
+                GroupableFeatures.VIDEO_STABILIZATION,
+            ),
+            plan.preferredFeatures,
+        )
+    }
+
+    @Test
     fun create_aFeatureGroupSessionWithoutAMappableQuality_asksOnlyForStabilization() {
         val plan = buildPlan(featureGroupRequest(videoQualityFeature = null))
 
@@ -185,6 +198,7 @@ class CameraSessionPlanFactoryTest {
     private fun featureGroupRequest(
         videoQualityFeature: GroupableFeature? = GroupableFeatures.UHD_RECORDING,
         stabilization: Boolean = true,
+        strongStabilization: Boolean = true,
         hdr: Boolean = false,
         highFrameRate: Boolean = false,
     ): CameraBindRequest {
@@ -194,6 +208,7 @@ class CameraSessionPlanFactoryTest {
             featureGroup = FeatureGroupRequest.Requested(
                 videoQualityFeature = videoQualityFeature,
                 stabilization = stabilization,
+                strongStabilization = strongStabilization,
                 hdr = hdr,
                 highFrameRate = highFrameRate,
             ),
@@ -224,6 +239,7 @@ class CameraSessionPlanFactoryTest {
                 quality = VideoQuality.UHD,
                 frameRate = VideoFrameRate.FPS_30,
                 stabilization = false,
+                strongStabilization = false,
                 hdr = false,
                 mirrorOnFrontCamera = false,
             ).takeIf { includesVideoCapture },

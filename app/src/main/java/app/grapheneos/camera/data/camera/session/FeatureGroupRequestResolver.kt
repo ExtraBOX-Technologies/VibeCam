@@ -90,6 +90,7 @@ internal class FeatureGroupRequestResolverImpl @Inject constructor(
                 requestsAny -> FeatureGroupRequest.Requested(
                     videoQualityFeature = videoQualityFeature,
                     stabilization = requestsStabilization,
+                    strongStabilization = video.strongStabilization,
                     hdr = requestsHdr,
                     highFrameRate = requestsHighFrameRate,
                 )

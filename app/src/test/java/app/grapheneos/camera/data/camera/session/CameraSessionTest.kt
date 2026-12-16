@@ -435,6 +435,7 @@ class CameraSessionTest {
                 quality = VideoQuality.FHD,
                 frameRate = VideoFrameRate.FPS_30,
                 stabilization = false,
+                strongStabilization = false,
                 hdr = false,
                 mirrorOnFrontCamera = false,
             ),

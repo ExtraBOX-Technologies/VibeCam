@@ -228,13 +228,12 @@ internal class CameraSessionPlanFactoryImpl @Inject constructor(
     // behaviour, where asking for 2160p on a Pixel silently recorded at 1080p because
     // stabilization won. Whatever is given up is now reported by onFeaturesSelected().
     //
-    // Both stabilization features are listed because the EIS toggle is offered whenever
-    // either kind is supported (see CameraFeatureSupport). They share one feature
-    // type, so CameraX never selects both and skips the subsets containing the pair; the
-    // effective order is quality+preview-stabilization, quality+video-stabilization, quality
-    // alone, then the same three without the quality. Preview stabilization is preferred
-    // because it stabilizes the preview and the recording alike, making the framing that is
-    // shown the framing that is recorded, while video stabilization only stabilizes the file.
+    // Standard stabilization asks only for video stabilization. Strong stabilization prefers
+    // preview stabilization, which stabilizes the preview and the recording alike but which
+    // Pixels implement as a hard lock: the frame holds its aim through deliberate pans and
+    // re-centres with a jump when the zoom passes 2x. It falls back to video stabilization.
+    // The two share one feature type, so CameraX never selects both and skips the subsets
+    // containing the pair.
     //
     // If the quality feature is dropped the quality follows Recorder's default quality
     // selector (FHD, HD, SD in that order).
@@ -245,8 +244,10 @@ internal class CameraSessionPlanFactoryImpl @Inject constructor(
         return buildList {
             addAll(featureGroup.chosenFeatures())
 
-            if (featureGroup.stabilization) {
+            if (featureGroup.stabilization && featureGroup.strongStabilization) {
                 add(GroupableFeature.PREVIEW_STABILIZATION)
+            }
+            if (featureGroup.stabilization) {
                 add(GroupableFeatures.VIDEO_STABILIZATION)
             }
         }

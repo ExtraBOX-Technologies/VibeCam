@@ -12,5 +12,7 @@ internal sealed interface CameraSettingsDialog {
 
     data object VolumeKeyAction : CameraSettingsDialog
 
+    data object VideoStabilization : CameraSettingsDialog
+
     data object ResetSettings : CameraSettingsDialog
 }

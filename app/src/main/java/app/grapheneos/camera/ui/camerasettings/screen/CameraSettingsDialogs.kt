@@ -20,6 +20,7 @@ import app.grapheneos.camera.ui.camerasettings.screen.model.GridOption
 import app.grapheneos.camera.ui.camerasettings.screen.model.PhotoQualityLevel
 import app.grapheneos.camera.ui.camerasettings.screen.model.PhotoQualityUiModel
 import app.grapheneos.camera.ui.camerasettings.screen.model.PhotoResolutionUiModel
+import app.grapheneos.camera.ui.camerasettings.screen.model.VideoStabilizationOption
 import app.grapheneos.camera.ui.camerasettings.screen.model.VolumeKeyActionOption
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
@@ -52,6 +53,11 @@ internal fun CameraSettingsDialogs(
 
         is Dialog.VolumeKeyAction -> VolumeKeyActionSettingDialog(
             volumeKeyAction = uiState.volumeKeyAction,
+            onAction = onAction,
+        )
+
+        is Dialog.VideoStabilization -> VideoStabilizationSettingDialog(
+            stabilization = uiState.videoStabilizationStrength,
             onAction = onAction,
         )
 
@@ -136,6 +142,30 @@ private fun FocusTimeoutSettingDialog(
         ),
         selected = focusTimeout.selected,
         onConfirm = { onAction(Action.FocusTimeoutConfirmed(it)) },
+        onDismiss = { onAction(Action.DialogDismissed) },
+    )
+}
+
+@Composable
+private fun VideoStabilizationSettingDialog(
+    stabilization: ChoiceSettingUiModel<VideoStabilizationOption>,
+    onAction: (Action) -> Unit,
+) {
+    SettingsChoiceDialog(
+        title = stringResource(R.string.camera_settings_video_stabilization),
+        choices = choices(
+            options = stabilization.options,
+            label = { stringResource(it.label) },
+        ),
+        selected = stabilization.selected,
+        onConfirm = {
+            onAction(
+                Action.VideoStabilizationConfirmed(
+                    enabled = it.enabled,
+                    strong = it.strong,
+                ),
+            )
+        },
         onDismiss = { onAction(Action.DialogDismissed) },
     )
 }

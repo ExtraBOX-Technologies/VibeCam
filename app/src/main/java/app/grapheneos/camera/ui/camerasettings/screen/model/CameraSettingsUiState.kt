@@ -3,6 +3,7 @@ package app.grapheneos.camera.ui.camerasettings.screen.model
 import androidx.compose.runtime.Immutable
 import app.grapheneos.camera.data.settings.model.SettingsDefaults
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 
 @Immutable
 internal data class CameraSettingsUiState(
@@ -22,6 +23,11 @@ internal data class CameraSettingsUiState(
         options = persistentListOf(),
     ),
     val videoStabilization: SwitchSettingUiModel? = null,
+    val videoStabilizationStrength: ChoiceSettingUiModel<VideoStabilizationOption> =
+        ChoiceSettingUiModel(
+            selected = VideoStabilizationOption.STANDARD,
+            options = VideoStabilizationOption.entries.toImmutableList(),
+        ),
     val ultraHdr: SwitchSettingUiModel? = null,
     val hdrVideo: SwitchSettingUiModel? = null,
     val cameraSounds: SwitchSettingUiModel = SwitchSettingUiModel(),
