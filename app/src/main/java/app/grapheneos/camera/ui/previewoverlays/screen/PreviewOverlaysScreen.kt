@@ -2,6 +2,7 @@ package app.grapheneos.camera.ui.previewoverlays.screen
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -15,6 +16,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.max
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -23,10 +25,12 @@ import app.grapheneos.camera.ui.components.compositiongrid.model.CompositionGrid
 import app.grapheneos.camera.ui.core.preview.CameraPreviewColumn
 import app.grapheneos.camera.ui.core.preview.CameraPreviewViewfinder
 import app.grapheneos.camera.ui.previewoverlays.components.PreviewControls
+import app.grapheneos.camera.ui.previewoverlays.components.PreviewControlsShelf
 import app.grapheneos.camera.ui.previewoverlays.components.PreviewFocus
 import app.grapheneos.camera.ui.previewoverlays.components.PreviewLayer
 import app.grapheneos.camera.ui.previewoverlays.components.PreviewLevel
 import app.grapheneos.camera.ui.previewoverlays.components.SelfTimerCountdown
+import app.grapheneos.camera.ui.previewoverlays.components.previewControlsShelfTop
 import app.grapheneos.camera.ui.previewoverlays.screen.model.PreviewOverlaysAction as Action
 import app.grapheneos.camera.ui.previewoverlays.screen.model.PreviewOverlaysAction.LifecycleAction
 import app.grapheneos.camera.ui.previewoverlays.screen.model.ui.FocusUiModel
@@ -74,7 +78,17 @@ private fun PreviewOverlaysContent(
     modifier: Modifier = Modifier,
     onAction: (Action) -> Unit = {},
 ) {
-    Box(modifier = modifier.fillMaxSize()) {
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val shelfInset = when {
+            previewBounds.right > previewBounds.left -> {
+                maxHeight - previewControlsShelfTop(previewBounds = previewBounds)
+            }
+
+            else -> 0.dp
+        }
+        val controlsBottom = max(shutterRowInset + CONTROLS_GAP, shelfInset)
+
+        PreviewControlsShelf(previewBounds = previewBounds)
         PreviewIndicators(
             gridPattern = uiState.gridPattern,
             focus = uiState.focus,
@@ -88,7 +102,7 @@ private fun PreviewOverlaysContent(
             onAction = onAction,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(bottom = shutterRowInset + CONTROLS_GAP),
+                .padding(bottom = controlsBottom),
         )
     }
 }
