@@ -1,6 +1,9 @@
 package app.grapheneos.camera.data.camera.session
 
 import androidx.camera.core.CameraControl
+import androidx.camera.core.CameraInfo
+import androidx.camera.core.LowLightBoostState
+import androidx.lifecycle.MutableLiveData
 import app.grapheneos.camera.data.camera.model.BoundCamera
 import app.grapheneos.camera.data.core.model.CameraMode
 import app.grapheneos.camera.data.core.model.FlashMode
@@ -11,9 +14,15 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import io.mockk.verifyOrder
+import kotlinx.coroutines.CoroutineScope
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
+@RunWith(RobolectricTestRunner::class)
 class SceneLightControlTest {
 
     @get:Rule
@@ -25,9 +34,37 @@ class SceneLightControlTest {
         every { enableLowLightBoostAsync(true) } returns SettableFuture.create()
         every { enableLowLightBoostAsync(false) } returns lowLightBoostOff
     }
+    private val lowLightBoostState = MutableLiveData(LowLightBoostState.OFF)
+    private val cameraInfo = mockk<CameraInfo> {
+        every { lowLightBoostState } returns this@SceneLightControlTest.lowLightBoostState
+    }
     private val sceneLightControl = SceneLightControlImpl(
         mainDispatcher = mainDispatcherRule.testDispatcher,
+        mainLooperDispatcher = mainDispatcherRule.testDispatcher,
+        scope = CoroutineScope(mainDispatcherRule.testDispatcher),
     )
+
+    @Test
+    fun lowLightBoost_isActiveOnlyWhileTheCameraSaysItIsBrighteningTheScene() {
+        attach(VIDEO_CAMERA)
+
+        lowLightBoostState.value = LowLightBoostState.ACTIVE
+        assertTrue(sceneLightControl.isLowLightBoostActive.value)
+
+        lowLightBoostState.value = LowLightBoostState.INACTIVE
+        assertFalse(sceneLightControl.isLowLightBoostActive.value)
+    }
+
+    @Test
+    fun lowLightBoost_isNoLongerActiveOnceDetached() {
+        attach(VIDEO_CAMERA)
+        lowLightBoostState.value = LowLightBoostState.ACTIVE
+
+        sceneLightControl.detach()
+        lowLightBoostState.value = LowLightBoostState.ACTIVE
+
+        assertFalse(sceneLightControl.isLowLightBoostActive.value)
+    }
 
     @Test
     fun videoLight_switchesTheTorchWithoutTouchingLowLightBoost() {
@@ -126,6 +163,7 @@ class SceneLightControlTest {
     private fun attach(boundCamera: BoundCamera) {
         sceneLightControl.attach(
             control = cameraControl,
+            cameraInfo = cameraInfo,
             boundCamera = boundCamera,
         )
     }

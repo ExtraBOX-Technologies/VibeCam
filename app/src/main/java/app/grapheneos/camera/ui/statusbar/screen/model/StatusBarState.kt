@@ -8,4 +8,5 @@ internal data class StatusBarState(
     val settings: CameraSettings = CameraSettings(),
     val modeSettings: ModeSettings = ModeSettings(),
     val boundCamera: BoundCamera? = null,
+    val isLowLightBoostActive: Boolean = false,
 )

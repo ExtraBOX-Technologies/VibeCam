@@ -22,7 +22,8 @@ object SettingsDefaults {
 
     val ENABLED_BARCODE_FORMATS = setOf(BarcodeFormat.QR_CODE.name)
 
-    val FLASH_MODE = FlashMode.OFF
+    // Brightens only a scene too dark without it, and falls back to off where it is not offered.
+    val FLASH_MODE = FlashMode.LOW_LIGHT_BOOST
 
     val VIDEO_QUALITY = VideoQuality.HIGHEST
 

@@ -323,6 +323,7 @@ class CameraSessionTest {
             verifyOrder {
                 sceneLightControl.attach(
                     control = cameraControl,
+                    cameraInfo = cameraInfo,
                     boundCamera = match { boundCamera -> boundCamera.isVideoMode },
                 )
                 sceneLightControl.setFlashMode(FlashMode.ON)
@@ -338,7 +339,11 @@ class CameraSessionTest {
             session.unbind()
 
             verifyOrder {
-                sceneLightControl.attach(control = cameraControl, boundCamera = any())
+                sceneLightControl.attach(
+                    control = cameraControl,
+                    cameraInfo = cameraInfo,
+                    boundCamera = any(),
+                )
                 sceneLightControl.detach()
             }
         }
@@ -352,9 +357,17 @@ class CameraSessionTest {
             session.bind(VIDEO_SETTINGS)
 
             verifyOrder {
-                sceneLightControl.attach(control = cameraControl, boundCamera = any())
+                sceneLightControl.attach(
+                    control = cameraControl,
+                    cameraInfo = cameraInfo,
+                    boundCamera = any(),
+                )
                 sceneLightControl.detach()
-                sceneLightControl.attach(control = cameraControl, boundCamera = any())
+                sceneLightControl.attach(
+                    control = cameraControl,
+                    cameraInfo = cameraInfo,
+                    boundCamera = any(),
+                )
             }
         }
     }

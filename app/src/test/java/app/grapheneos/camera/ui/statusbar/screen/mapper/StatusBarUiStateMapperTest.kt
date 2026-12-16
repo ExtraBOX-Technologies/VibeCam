@@ -104,16 +104,34 @@ class StatusBarUiStateMapperTest {
         )
     }
 
+    @Test
+    fun lowLightBoost_showsItsMoonOnlyWhileItBrightensADarkScene() {
+        val camera = PHOTO_CAMERA.copy(isLowLightBoostSupported = true)
+        val modeSettings = ModeSettings(flashMode = FlashMode.LOW_LIGHT_BOOST)
+
+        val inGoodLight = map(modeSettings = modeSettings, camera = camera)
+        val inTheDark = map(
+            modeSettings = modeSettings,
+            camera = camera,
+            isLowLightBoostActive = true,
+        )
+
+        assertEquals(emptyList<StatusItemUiModel>(), inGoodLight.items)
+        assertEquals(listOf(StatusItemUiModel.Flash(FlashMode.LOW_LIGHT_BOOST)), inTheDark.items)
+    }
+
     private fun map(
         settings: CameraSettings = CameraSettings(),
         modeSettings: ModeSettings = ModeSettings(),
         camera: BoundCamera? = PHOTO_CAMERA,
+        isLowLightBoostActive: Boolean = false,
     ): StatusBarUiState {
         return mapper.map(
             StatusBarState(
                 settings = settings,
                 modeSettings = modeSettings,
                 boundCamera = camera,
+                isLowLightBoostActive = isLowLightBoostActive,
             ),
         )
     }

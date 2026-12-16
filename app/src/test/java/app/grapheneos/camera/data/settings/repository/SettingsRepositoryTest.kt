@@ -374,7 +374,7 @@ class SettingsRepositoryTest {
             val relaunched = repository(mapper = ModeSettingsMapperImpl())
 
             assertEquals(FlashMode.SELF_ILLUMINATION, repository.modeSettings(FRONT_SLOT).flashMode)
-            assertEquals(FlashMode.OFF, repository.modeSettings(SLOT).flashMode)
+            assertEquals(SettingsDefaults.FLASH_MODE, repository.modeSettings(SLOT).flashMode)
             assertNull(stored().mode(MODE).flashModeFront)
             assertEquals(SettingsDefaults.FLASH_MODE, relaunched.modeSettings(FRONT_SLOT).flashMode)
         }
@@ -408,7 +408,7 @@ class SettingsRepositoryTest {
             assertEquals(FlashMode.ON, repository.modeSettings(SLOT).flashMode)
             assertNull(stored().mode(MODE).flashModeBack)
             val relaunched = repository(mapper = ModeSettingsMapperImpl())
-            assertEquals(FlashMode.OFF, relaunched.modeSettings(SLOT).flashMode)
+            assertEquals(SettingsDefaults.FLASH_MODE, relaunched.modeSettings(SLOT).flashMode)
         }
     }
 
@@ -434,8 +434,8 @@ class SettingsRepositoryTest {
 
             val session = owners.sessionCopy()
 
-            assertEquals(FlashMode.OFF, session.modeSettings(SLOT).flashMode)
-            assertEquals(FlashMode.OFF, session.modeSettings(FRONT_SLOT).flashMode)
+            assertEquals(SettingsDefaults.FLASH_MODE, session.modeSettings(SLOT).flashMode)
+            assertEquals(SettingsDefaults.FLASH_MODE, session.modeSettings(FRONT_SLOT).flashMode)
             assertEquals(FlashMode.AUTO, session.modeSettings(OTHER_SLOT).flashMode)
             session.updateMode(FRONT_SLOT) { it.copy(flashMode = FlashMode.LOW_LIGHT_BOOST) }
             assertEquals(FlashMode.SELF_ILLUMINATION, owners.modeSettings(FRONT_SLOT).flashMode)

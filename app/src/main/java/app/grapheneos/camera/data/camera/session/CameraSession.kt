@@ -71,6 +71,7 @@ internal const val CAMERA_EVENT_BUFFER_CAPACITY = 64
 interface CameraSession {
     val events: Flow<CameraSessionEvent>
     val boundCamera: StateFlow<BoundCamera?>
+    val isLowLightBoostActive: StateFlow<Boolean>
 
     val cameraProvider: ProcessCameraProvider?
     val extensionsAvailable: Boolean
@@ -134,6 +135,7 @@ internal class CameraSessionImpl @Inject constructor(
 
     private val _boundCamera = MutableStateFlow<BoundCamera?>(null)
     override val boundCamera: StateFlow<BoundCamera?> = _boundCamera.asStateFlow()
+    override val isLowLightBoostActive: StateFlow<Boolean> = sceneLightControl.isLowLightBoostActive
 
     override var cameraProvider: ProcessCameraProvider? = null
 
@@ -782,6 +784,7 @@ internal class CameraSessionImpl @Inject constructor(
         exposureControl.attach(attachedCamera)
         sceneLightControl.attach(
             control = attachedCamera.cameraControl,
+            cameraInfo = attachedCamera.cameraInfo,
             boundCamera = boundCamera,
         )
     }

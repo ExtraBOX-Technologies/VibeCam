@@ -57,6 +57,14 @@ internal class StatusBarViewModel @Inject constructor(
             }
         }
 
+        viewModelScope.launch {
+            session.isLowLightBoostActive.collect { isActive ->
+                stateHolder.update {
+                    it.copy(isLowLightBoostActive = isActive)
+                }
+            }
+        }
+
         viewModelScope.launch { trackModeSettings() }
     }
 

@@ -48,7 +48,7 @@ internal class StatusBarUiStateMapperImpl @Inject constructor(
         val selfTimer = state.settings.selfTimerDuration
 
         return buildList {
-            if (flashMode != FlashMode.OFF) {
+            if (showsFlash(flashMode = flashMode, state = state)) {
                 add(StatusItemUiModel.Flash(mode = flashMode))
             }
             if (!camera.isVideoMode && selfTimer != Duration.ZERO) {
@@ -63,5 +63,18 @@ internal class StatusBarUiStateMapperImpl @Inject constructor(
                 add(StatusItemUiModel.Resolution(quality = quality))
             }
         }.toImmutableList()
+    }
+
+    // Low light boost is on by default and does nothing in good light, so its moon shows only
+    // while it is brightening the scene.
+    private fun showsFlash(
+        flashMode: FlashMode,
+        state: StatusBarState,
+    ): Boolean {
+        return when (flashMode) {
+            FlashMode.OFF -> false
+            FlashMode.LOW_LIGHT_BOOST -> state.isLowLightBoostActive
+            else -> true
+        }
     }
 }

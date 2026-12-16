@@ -1,18 +1,33 @@
 package app.grapheneos.camera.data.camera.session
 
 import androidx.camera.core.CameraControl
+import androidx.camera.core.CameraInfo
+import androidx.camera.core.LowLightBoostState
+import androidx.lifecycle.asFlow
 import app.grapheneos.camera.data.camera.model.BoundCamera
 import app.grapheneos.camera.data.core.model.FlashMode
+import app.grapheneos.camera.di.core.CameraSessionScope
 import app.grapheneos.camera.di.core.MainImmediateDispatcher
+import app.grapheneos.camera.di.core.MainLooperDispatcher
 import java.util.concurrent.Executor
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.asExecutor
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 
 interface SceneLightControl {
 
+    /** True while low light boost is brightening a scene too dark without it. */
+    val isLowLightBoostActive: StateFlow<Boolean>
+
     fun attach(
         control: CameraControl,
+        cameraInfo: CameraInfo,
         boundCamera: BoundCamera,
     )
 
@@ -24,22 +39,38 @@ interface SceneLightControl {
 
 internal class SceneLightControlImpl @Inject constructor(
     @MainImmediateDispatcher mainDispatcher: CoroutineDispatcher,
+    @MainLooperDispatcher private val mainLooperDispatcher: CoroutineDispatcher,
+    @CameraSessionScope private val scope: CoroutineScope,
 ) : SceneLightControl {
 
     private val mainExecutor: Executor = mainDispatcher.asExecutor()
     private var attachment: Attachment? = null
+    private var boostStateJob: Job? = null
+
+    private val _isLowLightBoostActive = MutableStateFlow(false)
+    override val isLowLightBoostActive: StateFlow<Boolean> = _isLowLightBoostActive.asStateFlow()
 
     override fun attach(
         control: CameraControl,
+        cameraInfo: CameraInfo,
         boundCamera: BoundCamera,
     ) {
+        detach()
         attachment = Attachment(
             control = control,
             boundCamera = boundCamera,
         )
+        boostStateJob = scope.launch(mainLooperDispatcher) {
+            cameraInfo.lowLightBoostState.asFlow().collect { state ->
+                _isLowLightBoostActive.value = state == LowLightBoostState.ACTIVE
+            }
+        }
     }
 
     override fun detach() {
+        boostStateJob?.cancel()
+        boostStateJob = null
+        _isLowLightBoostActive.value = false
         attachment = null
     }
 
