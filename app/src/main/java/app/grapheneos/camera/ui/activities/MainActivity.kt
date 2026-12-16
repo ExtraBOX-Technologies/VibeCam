@@ -623,6 +623,9 @@ open class MainActivity : AppCompatActivity() {
                 bottomMargin = insets.bottom +
                     resources.getDimensionPixelSize(R.dimen.bottom_row_above_navigation_bar)
             }
+            binding.cancelButtonContainer.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                topMargin = cancelButtonTopMargin(windowInsets)
+            }
 
             if (insets.top != 0 && !isInsetSet) {
                 val topBarBelowStatusBar = resources.getDimensionPixelSize(
@@ -689,6 +692,17 @@ open class MainActivity : AppCompatActivity() {
         muteToggle.setOnClickListener {
             viewfinder.onAction(RecordingAction.MuteToggleClicked)
         }
+    }
+
+    private fun cancelButtonTopMargin(windowInsets: WindowInsetsCompat): Int {
+        val margin = resources.getDimensionPixelSize(R.dimen.cancel_button_margin)
+        val cutoutBottom = windowInsets.toWindowInsets()
+            ?.displayCutout
+            ?.boundingRectTop
+            ?.bottom
+            ?: 0
+
+        return maxOf(margin, cutoutBottom + margin / 2)
     }
 
     private fun setUpNavigation() {

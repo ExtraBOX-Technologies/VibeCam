@@ -3,25 +3,33 @@ package app.grapheneos.camera.ui.camerascreen
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
+import app.grapheneos.camera.ui.common.components.rememberTopCutout
 import app.grapheneos.camera.ui.components.motion.FADE_IN
 import app.grapheneos.camera.ui.components.motion.FADE_OUT
 import app.grapheneos.camera.ui.components.motion.POP_IN
@@ -47,7 +55,10 @@ import app.grapheneos.camera.ui.viewfinder.screen.ViewfinderScreenModel
 import app.grapheneos.camera.ui.viewfinder.screen.model.ViewfinderAction.SettingsAction
 import app.grapheneos.camera.ui.viewfinder.screen.model.ViewfinderUiState
 
-private val RECORDING_TIMER_MIN_AREA = 56.dp
+private val RECORDING_TIMER_INSET = 16.dp
+
+// Wide enough for a paused timer's label, so a cutout beside the chip still counts as in the way.
+private val RECORDING_TIMER_HALF_WIDTH = 72.dp
 
 @Composable
 internal fun CameraOverlay(
@@ -147,11 +158,25 @@ private fun RecordingLayer(
     ) {
         RecordingFrame(modifier = Modifier.fillMaxSize())
     }
+    val density = LocalDensity.current
+    var coordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    val cutout = rememberTopCutout(coordinates = coordinates)
+    val cutoutBottom = with(density) {
+        timerCutoutClearance(
+            cutout = cutout,
+            areaWidth = coordinates?.size?.width?.toFloat() ?: 0f,
+            timerHalfWidth = RECORDING_TIMER_HALF_WIDTH.toPx(),
+        ).toDp()
+    }
+
     Box(
         modifier = Modifier
-            .fillMaxWidth()
-            .height(max(previewBounds.top, RECORDING_TIMER_MIN_AREA)),
-        contentAlignment = Alignment.Center,
+            .offset(x = previewBounds.left)
+            .width(previewBounds.right - previewBounds.left)
+            .fillMaxHeight()
+            .onPlaced { coordinates = it }
+            .padding(top = max(previewBounds.top, cutoutBottom) + RECORDING_TIMER_INSET),
+        contentAlignment = Alignment.TopCenter,
     ) {
         AnimatedVisibility(
             visible = isRecording,

@@ -307,10 +307,11 @@
             android:layout_marginBottom="24dp" />
 
         <FrameLayout
+            android:id="@+id/cancel_button_container"
             android:layout_height="26dp"
             android:layout_width="26dp"
-            android:layout_marginEnd="16dp"
-            android:layout_marginTop="16dp"
+            android:layout_marginEnd="@dimen/cancel_button_margin"
+            android:layout_marginTop="@dimen/cancel_button_margin"
             android:layout_alignParentTop="true"
             android:layout_alignParentEnd="true">
 

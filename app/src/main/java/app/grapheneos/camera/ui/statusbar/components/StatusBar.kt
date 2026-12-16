@@ -9,10 +9,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
-import androidx.compose.ui.platform.LocalView
+import app.grapheneos.camera.ui.common.components.rememberTopCutout
 import app.grapheneos.camera.ui.core.model.QuickSetting
 import app.grapheneos.camera.ui.statusbar.screen.model.StatusItemUiModel
 import kotlinx.collections.immutable.ImmutableList
@@ -24,8 +24,8 @@ internal fun StatusBar(
     onItemClick: (QuickSetting) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val view = LocalView.current
-    var cutout by remember { mutableStateOf(Rect.Zero) }
+    var coordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    val cutout = rememberTopCutout(coordinates = coordinates)
 
     CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
         Layout(
@@ -38,12 +38,7 @@ internal fun StatusBar(
                     )
                 }
             },
-            modifier = modifier.onPlaced { coordinates ->
-                cutout = topCutout(
-                    view = view,
-                    coordinates = coordinates,
-                )
-            },
+            modifier = modifier.onPlaced { coordinates = it },
             measurePolicy = remember(cutout) { StatusBarMeasurePolicy(cutout = cutout) },
         )
     }
