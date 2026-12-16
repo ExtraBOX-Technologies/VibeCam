@@ -25,7 +25,13 @@ Please report problems with VibeCam's features here, not to GrapheneOS. If you v
 
 ## Install
 
-Coming soon: signed releases you can install with [Obtainium](https://wiki.obtainium.imranr.dev/). Once the first release is published, copy this repository's GitHub URL into Obtainium and it will install the app and keep it up to date for you. Until then, the app has to be built from source.
+Install VibeCam with [Obtainium](https://wiki.obtainium.imranr.dev/): tap Add App, paste `https://github.com/ExtraBOX-Technologies/VibeCam`, then install. Obtainium keeps the app up to date from this repository's [releases](https://github.com/ExtraBOX-Technologies/VibeCam/releases), and VibeCam installs next to the stock camera rather than replacing it.
+
+Releases are signed with this certificate (SHA-256), which you can check with [AppVerifier](https://github.com/soupslurpr/AppVerifier):
+
+```
+2F:B4:E0:8B:6F:46:83:2F:10:B5:3A:2E:33:A7:C9:DE:E8:F6:AC:FB:F8:96:25:9E:55:95:34:44:9B:4C:8C:02
+```
 
 ## Keep Android open
 
