@@ -52,6 +52,7 @@ import app.grapheneos.camera.ui.viewfinder.components.RecordingTimer
 import app.grapheneos.camera.ui.viewfinder.components.ViewfinderBottomRow
 import app.grapheneos.camera.ui.viewfinder.screen.ViewfinderOverlay
 import app.grapheneos.camera.ui.viewfinder.screen.ViewfinderScreenModel
+import app.grapheneos.camera.ui.viewfinder.screen.model.ViewfinderAction
 import app.grapheneos.camera.ui.viewfinder.screen.model.ViewfinderAction.RecordingAction
 import app.grapheneos.camera.ui.viewfinder.screen.model.ViewfinderAction.SettingsAction
 import app.grapheneos.camera.ui.viewfinder.screen.model.ViewfinderUiState
@@ -77,7 +78,6 @@ internal fun CameraOverlay(
         val controlsShown = uiState.isSettingsPanelAvailable && !uiState.captureResult.visible
         val isModeSwitching = uiState.modeTabs.isSwitching
         val statusBarVisible = controlsShown && !uiState.recording.isActive && !isModeSwitching
-        val bottomRowShown = !uiState.recording.isActive || uiState.recording.muteToggleVisible
         val controlsEnabled = sheetState.isHidden &&
             !uiState.preview.lastFrameVisible &&
             !isModeSwitching
@@ -108,18 +108,12 @@ internal fun CameraOverlay(
                     },
                 )
             }
-            if (controlsShown && bottomRowShown) {
+            if (controlsShown) {
                 BottomRowLayer(
                     uiState = uiState,
                     insets = insets,
-                    onQuickSettingsClick = {
-                        if (controlsEnabled) {
-                            viewfinder.onAction(SettingsAction.QuickSettingsButtonClicked)
-                        }
-                    },
-                    onMuteToggleClick = {
-                        viewfinder.onAction(RecordingAction.MuteToggleClicked)
-                    },
+                    enabled = controlsEnabled,
+                    onAction = viewfinder::onAction,
                 )
             }
             QuickSettingsScreen(
@@ -236,19 +230,26 @@ private fun StatusBarLayer(
 private fun BoxScope.BottomRowLayer(
     uiState: ViewfinderUiState,
     insets: CameraOverlayInsets,
-    onQuickSettingsClick: () -> Unit,
-    onMuteToggleClick: () -> Unit,
+    enabled: Boolean,
+    onAction: (ViewfinderAction) -> Unit,
 ) {
+    val recording = uiState.recording
+    if (recording.isActive && !recording.muteToggleVisible) return
+
     SelfIlluminationTheme(
         selfIlluminating = uiState.isSelfIlluminating,
     ) {
         ProvideContentRotation(degrees = uiState.iconRotationDegrees) {
             ViewfinderBottomRow(
                 isVideoMode = uiState.mode.isVideo,
-                showsMuteToggle = uiState.recording.muteToggleVisible,
-                isMuted = uiState.recording.isMuted,
-                onQuickSettingsClick = onQuickSettingsClick,
-                onMuteToggleClick = onMuteToggleClick,
+                showsMuteToggle = recording.muteToggleVisible,
+                isMuted = recording.isMuted,
+                onQuickSettingsClick = {
+                    if (enabled) {
+                        onAction(SettingsAction.QuickSettingsButtonClicked)
+                    }
+                },
+                onMuteToggleClick = { onAction(RecordingAction.MuteToggleClicked) },
                 modifier = Modifier
                     .align(Alignment.BottomStart)
                     .padding(bottom = insets.bottomRow),
