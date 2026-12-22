@@ -31,7 +31,11 @@ internal class StatusBarMeasurePolicy(
         val itemOverlap = ITEM_OVERLAP.roundToPx()
         val itemPlaceables = measurables.map { item -> item.measure(Constraints()) }
         val rowHeight = itemPlaceables.maxOfOrNull { placeable -> placeable.height } ?: 0
-        val rowTop = height - BOTTOM_PADDING.roundToPx() - rowHeight
+        // A bar too short for the row and its padding would push the items off the screen.
+        val rowTop = maxOf(
+            height - BOTTOM_PADDING.roundToPx() - rowHeight,
+            (height - rowHeight) / 2,
+        )
         val cutoutSpan = cutoutSpan(
             width = width,
             rowTop = rowTop,
