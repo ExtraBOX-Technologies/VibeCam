@@ -20,6 +20,7 @@ import app.grapheneos.camera.ui.viewfinder.screen.model.state.ViewfinderSessionS
 import app.grapheneos.camera.ui.viewfinder.screen.model.state.ViewfinderState
 import app.grapheneos.camera.ui.viewfinder.screen.model.ui.CaptureResultUiModel
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -86,6 +87,14 @@ class ViewfinderUiStateMapperTest {
             map(recording = ViewfinderRecordingState(duration = 65.seconds))
                 .recording.elapsed,
         )
+    }
+
+    @Test
+    fun recordingProgress_withinTheSameSecond_leavesTheScreenAsItIs() {
+        val earlier = map(recording = ViewfinderRecordingState(duration = 5_100.milliseconds))
+        val later = map(recording = ViewfinderRecordingState(duration = 5_900.milliseconds))
+
+        assertEquals(earlier, later)
     }
 
     @Test

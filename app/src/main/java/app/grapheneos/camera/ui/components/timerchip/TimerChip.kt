@@ -2,10 +2,7 @@ package app.grapheneos.camera.ui.components.timerchip
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -16,6 +13,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -28,12 +27,15 @@ import app.grapheneos.camera.ui.components.valuechip.ValueChipColors
 import app.grapheneos.camera.ui.core.preview.CameraPreviewColumn
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.delay
 
 private val LABEL_GAP = 6.dp
 private val LIVE_DOT_SIZE = 8.dp
-private const val LIVE_DOT_PULSE_MILLIS = 600
+private const val LIVE_DOT_FADE_MILLIS = 150
+private val LIVE_DOT_REST = 850.milliseconds
 private const val LIVE_DOT_DIMMED_ALPHA = 0.25f
 
 @Composable
@@ -88,16 +90,22 @@ private fun LiveDot(
     color: Color,
     modifier: Modifier = Modifier,
 ) {
-    val pulse = rememberInfiniteTransition(label = "liveDot")
-    val alpha = pulse.animateFloat(
-        initialValue = 1f,
-        targetValue = LIVE_DOT_DIMMED_ALPHA,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = LIVE_DOT_PULSE_MILLIS),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "liveDotAlpha",
-    )
+    val alpha = remember { Animatable(initialValue = 1f) }
+
+    // Rests between short fades: a pulse that never stops redraws the screen on every frame of
+    // a recording, which costs a slow phone more than the rest of the viewfinder.
+    LaunchedEffect(alpha) {
+        while (true) {
+            delay(LIVE_DOT_REST)
+            alpha.animateTo(
+                targetValue = when (alpha.targetValue) {
+                    1f -> LIVE_DOT_DIMMED_ALPHA
+                    else -> 1f
+                },
+                animationSpec = tween(durationMillis = LIVE_DOT_FADE_MILLIS),
+            )
+        }
+    }
 
     Box(
         modifier = modifier

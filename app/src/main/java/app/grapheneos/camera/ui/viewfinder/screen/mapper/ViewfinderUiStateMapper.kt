@@ -15,6 +15,7 @@ import app.grapheneos.camera.ui.viewfinder.screen.model.ui.SelfTimerUiModel
 import app.grapheneos.camera.ui.viewfinder.screen.model.ui.ThirdOptionUiModel
 import javax.inject.Inject
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.collections.immutable.toImmutableSet
 
 interface ViewfinderUiStateMapper {
@@ -244,7 +245,9 @@ internal class ViewfinderUiStateMapperImpl @Inject constructor() : ViewfinderUiS
             muteToggleVisible = recording.isRecording() && includeAudio,
             micOffIconVisible = !state.isQrMode() && state.isVideoMode() && !includeAudio,
             timerVisible = !state.isQrMode() && recording.isRecording(),
-            elapsed = recording.duration,
+            // The recorder reports progress many times a second, and each new value here would
+            // render the whole viewfinder again for a timer that shows whole seconds.
+            elapsed = recording.duration.inWholeSeconds.seconds,
         )
     }
 
