@@ -10,7 +10,8 @@ VibeCam keeps the privacy-first foundation of the GrapheneOS camera and adds the
 
 - **Zoom dial:** swipe or long-press the lens shortcuts to open a dial, with a stop where each lens takes over.
 - **Adapts to your phone:** reads the lenses your camera reports instead of assuming a model, and tells you when that data does not add up.
-- **No network access:** the app does not request the internet permission, so there are no ads, no tracking and nothing leaves your phone.
+- **Send nearby:** one tap sends your latest photo or video to a nearby device over [LocalSend](https://localsend.org), through [Vibe Photos](https://github.com/ExtraBOX-Technologies/VibePhotos). VibeCam offers to install it if it's missing.
+- **No network access:** the app does not request the internet permission, so there are no ads, no tracking and nothing leaves your phone unless you share it with another app.
 - **Your choice:** the dial is a setting. Turn it off in More Settings to get the original zoom slider back.
 
 VibeCam has only been tested on a Pixel 10 Pro running GrapheneOS (a "Ghost Phone"). Efforts have been made to have it adapt to any Android phone, but your mileage may vary on other devices. Support for phones that expose each rear lens as a separate camera is experimental and untested on real hardware.

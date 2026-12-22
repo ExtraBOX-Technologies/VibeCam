@@ -152,6 +152,32 @@ class CapturedItemIntentsRegressionTest {
     }
 
     @Test
+    fun shareNearby_opensVibePhotosWithTheItemUri() {
+        assertEquals(NearbyShareResult.OPENED, shareNearby())
+
+        val send = startedIntent()
+        assertEquals(Intent.ACTION_SEND, send.action)
+        assertEquals("tech.extrabox.vibephotos", send.`package`)
+        assertEquals(staleItem.uri, getParcelableExtra<Uri>(send, Intent.EXTRA_STREAM))
+        assertEquals(staleItem.mimeType(), send.type)
+        assertTrue(send.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0)
+    }
+
+    @Test
+    fun shareNearby_withoutVibePhotos_saysItIsMissing() {
+        every { activity.startActivity(any()) } throws ActivityNotFoundException()
+
+        assertEquals(NearbyShareResult.APP_MISSING, shareNearby())
+    }
+
+    @Test
+    fun shareNearby_whenUriGrantIsDenied_reportsFailureInsteadOfCrashing() {
+        every { activity.startActivity(any()) } throws SecurityException(GRANT_DENIED)
+
+        assertEquals(NearbyShareResult.FAILED, shareNearby())
+    }
+
+    @Test
     fun useAs_launchesChooserWithTheItemUriAndReadPermission() {
         assertNull(
             intents.useAs(
@@ -179,6 +205,13 @@ class CapturedItemIntentsRegressionTest {
                 activity = activity,
                 item = staleItem,
             ),
+        )
+    }
+
+    private fun shareNearby(): NearbyShareResult {
+        return intents.shareNearby(
+            activity = activity,
+            item = staleItem,
         )
     }
 

@@ -195,8 +195,10 @@ private fun SampleLayers(
                 isVideoMode = state.quickSettings.isVideoMode,
                 showsMuteToggle = false,
                 isMuted = false,
+                showsNearbyShare = true,
                 onQuickSettingsClick = { state.openSheet(highlight = null) },
                 onMuteToggleClick = {},
+                onNearbyShareClick = {},
                 modifier = Modifier
                     .align(Alignment.BottomStart)
                     .padding(bottom = NAVIGATION_BAR_HEIGHT + BOTTOM_ROW_BOTTOM_PADDING),

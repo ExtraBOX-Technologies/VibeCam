@@ -275,6 +275,31 @@ class ViewfinderViewModelTest : ViewfinderViewModelTestBase() {
     }
 
     @Test
+    fun installVibePhotosClicked_closesTheDialogAndOpensItsPage() {
+        runTest {
+            val viewModel = createViewModel()
+            val effects = collectEffects(viewModel)
+
+            viewModel.onAction(DialogAction.Choice.InstallVibePhotosClicked)
+
+            verify(exactly = 1) { dialogDelegate.close() }
+            assertEquals(listOf(ViewfinderScreenEffect.OpenVibePhotosPage), effects)
+        }
+    }
+
+    @Test
+    fun otherShareAppsClicked_closesTheDialogAndOpensTheShareMenu() {
+        runTest {
+            createViewModel().onAction(DialogAction.Choice.OtherShareAppsClicked)
+
+            verifyOrder {
+                dialogDelegate.close()
+                galleryDelegate.shareLastCapturedItem()
+            }
+        }
+    }
+
+    @Test
     fun permissionSettingsClicked_closesTheDialogAndOpensTheSettings() {
         runTest {
             val viewModel = createViewModel()

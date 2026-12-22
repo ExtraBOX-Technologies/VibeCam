@@ -62,6 +62,13 @@ class ViewfinderDialogDelegateTest {
     }
 
     @Test
+    fun vibePhotosMissing_offersToInstallIt() {
+        delegate.showVibePhotosMissing()
+
+        assertEquals(ViewfinderDialog.VibePhotosMissing, dialog())
+    }
+
+    @Test
     fun pictureFailureDetails_replaceTheMessage() {
         show(PICTURE_FAILURE)
 

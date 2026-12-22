@@ -59,6 +59,8 @@ sealed interface ViewfinderAction {
 
         data object ThirdCircleLongClicked : CaptureAction
 
+        data object NearbyShareClicked : CaptureAction
+
         data object SelfTimerStartClicked : CaptureAction
 
         data object SelfTimerCancelClicked : CaptureAction
@@ -162,6 +164,8 @@ sealed interface ViewfinderAction {
 
         data object PictureFailureDetailsCopyClicked : DialogAction
 
+        data object VibePhotosNotFound : DialogAction
+
         data object QrResultDismissed : DialogAction
 
         data class QrResultCopyClicked(
@@ -175,6 +179,10 @@ sealed interface ViewfinderAction {
             data object RecordWithoutAudioClicked : Choice
 
             data object CameraSettingsClicked : Choice
+
+            data object InstallVibePhotosClicked : Choice
+
+            data object OtherShareAppsClicked : Choice
         }
     }
 }

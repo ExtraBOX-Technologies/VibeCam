@@ -31,6 +31,12 @@ sealed interface ViewfinderScreenEffect {
         val item: CapturedItem,
     ) : ViewfinderScreenEffect
 
+    data class ShareCapturedItemNearby(
+        val item: CapturedItem,
+    ) : ViewfinderScreenEffect
+
+    data object OpenVibePhotosPage : ViewfinderScreenEffect
+
     sealed interface Location : ViewfinderScreenEffect {
 
         data object OpenSettings : Location

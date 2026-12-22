@@ -16,6 +16,7 @@ data class ViewfinderState(
     val mode: CameraMode,
     val requiresVideoModeOnly: Boolean,
     val isCaptureSession: Boolean = false,
+    val isSecureSession: Boolean = false,
     val showsCameraModeTabs: Boolean = false,
     val settings: CameraSettings = CameraSettings(),
     val modeSettings: ModeSettings = ModeSettings(),

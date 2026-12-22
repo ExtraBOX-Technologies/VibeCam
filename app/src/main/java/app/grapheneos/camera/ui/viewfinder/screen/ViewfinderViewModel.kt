@@ -89,6 +89,7 @@ class ViewfinderViewModel @AssistedInject constructor(
             mode = modeDelegate.defaultMode,
             requiresVideoModeOnly = entryPoint.requiresVideoModeOnly,
             isCaptureSession = entryPoint.isCaptureSession,
+            isSecureSession = entryPoint.isSecureSession,
             showsCameraModeTabs = entryPoint.showsCameraModeTabs,
         ),
     )
@@ -200,6 +201,7 @@ class ViewfinderViewModel @AssistedInject constructor(
             is CaptureAction.CaptureKeyPressed -> onCaptureKeyPressed()
             is CaptureAction.ThirdCircleClicked -> onThirdCircleClicked()
             is CaptureAction.ThirdCircleLongClicked -> onThirdCircleLongClicked()
+            is CaptureAction.NearbyShareClicked -> galleryDelegate.shareLastCapturedItemNearby()
             is CaptureAction.SelfTimerStartClicked -> captureDelegate.startSelfTimer()
             is CaptureAction.SelfTimerCancelClicked -> captureDelegate.cancelSelfTimer()
             is CaptureAction.StorageLocationNotFound -> galleryDelegate.onStorageLocationNotFound()
@@ -274,6 +276,7 @@ class ViewfinderViewModel @AssistedInject constructor(
     private fun onDialogAction(action: DialogAction) {
         when (action) {
             is DialogAction.Dismissed -> dialogDelegate.dismiss()
+            is DialogAction.VibePhotosNotFound -> dialogDelegate.showVibePhotosMissing()
             is DialogAction.QrResultDismissed -> dismissQrResult()
             is DialogAction.QrResultCopyClicked -> dialogDelegate.copy(action.text)
             is DialogAction.Choice -> onDialogChoice(action)
@@ -318,6 +321,14 @@ class ViewfinderViewModel @AssistedInject constructor(
 
             is DialogAction.Choice.CameraSettingsClicked -> {
                 settingsDelegate.openCameraSettings(cameraDelegate.capabilities())
+            }
+
+            is DialogAction.Choice.InstallVibePhotosClicked -> {
+                emitEffect(Effect.OpenVibePhotosPage)
+            }
+
+            is DialogAction.Choice.OtherShareAppsClicked -> {
+                galleryDelegate.shareLastCapturedItem()
             }
         }
     }

@@ -306,6 +306,47 @@ class ViewfinderCaptureDelegateTest {
     }
 
     @Test
+    fun aPicture_countsAsUnsavedFromTheShutterUntilItIsStored() {
+        runTest {
+            val delegate = createDelegate()
+
+            delegate.takePicture()
+            emitCaptureEvent(CapturedImageEvent.Captured)
+            captureFinished.complete(Unit)
+            assertEquals(1, capture().unsavedPictures)
+
+            emitCaptureEvent(CapturedImageEvent.Saved(item = ITEM))
+            assertEquals(0, capture().unsavedPictures)
+        }
+    }
+
+    @Test
+    fun aPictureThatFails_isNoLongerUnsaved() {
+        runTest {
+            val delegate = createDelegate()
+
+            delegate.takePicture()
+            emitCaptureEvent(CapturedImageEvent.Captured)
+            emitCaptureEvent(saveFailure(alreadyReported = false))
+            assertEquals(0, capture().unsavedPictures)
+        }
+    }
+
+    @Test
+    fun aPictureThatIsNeverCaptured_isNoLongerUnsaved() {
+        runTest {
+            val delegate = createDelegate()
+
+            delegate.takePicture()
+            delegate.cancelPictureCapture()
+            assertEquals(1, capture().unsavedPictures)
+
+            captureFinished.complete(Unit)
+            assertEquals(0, capture().unsavedPictures)
+        }
+    }
+
+    @Test
     fun thumbnailReady_finishesTheSaveAndHandsTheThumbnailOn() {
         runTest {
             val delegate = createDelegate()

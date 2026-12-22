@@ -26,6 +26,7 @@ data class ViewfinderUiState(
     val captureResult: CaptureResultUiModel = CaptureResultUiModel(),
     val iconRotationDegrees: Float = 0f,
     val cancelButtonVisible: Boolean = true,
+    val nearbyShareVisible: Boolean = false,
     val keepScreenOn: Boolean = false,
     val isSelfIlluminating: Boolean = false,
     val isSettingsPanelAvailable: Boolean = false,

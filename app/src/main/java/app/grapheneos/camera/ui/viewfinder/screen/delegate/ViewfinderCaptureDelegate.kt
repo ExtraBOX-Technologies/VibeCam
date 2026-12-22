@@ -149,7 +149,12 @@ internal class ViewfinderCaptureDelegateImpl @Inject constructor(
 
         pendingCapture = pending
 
-        updateCapture { it.copy(isTakingPicture = true) }
+        updateCapture {
+            it.copy(
+                isTakingPicture = true,
+                unsavedPictures = it.unsavedPictures + 1,
+            )
+        }
 
         applicationScope.launch(mainDispatcher) {
             try {
@@ -173,6 +178,9 @@ internal class ViewfinderCaptureDelegateImpl @Inject constructor(
                 }
             } finally {
                 finish(pending)
+                if (!pending.isCaptured) {
+                    settleUnsavedPicture()
+                }
             }
         }
     }
@@ -305,6 +313,7 @@ internal class ViewfinderCaptureDelegateImpl @Inject constructor(
     ) {
         when (event) {
             is CapturedImageEvent.Captured -> {
+                pending.isCaptured = true
                 finish(pending)
             }
 
@@ -346,6 +355,7 @@ internal class ViewfinderCaptureDelegateImpl @Inject constructor(
             is CapturedImageEvent.Saved -> {
                 storeLastCapturedItem(event.item)
                 _captureEvents.trySend(ViewfinderCaptureEvent.Saved(event.item))
+                settleUnsavedPicture()
             }
 
             is CapturedImageEvent.LocationUnavailable -> {
@@ -389,6 +399,7 @@ internal class ViewfinderCaptureDelegateImpl @Inject constructor(
         Log.e(TAG, "unable to save a picture", event.cause)
 
         finishPictureSave()
+        settleUnsavedPicture()
 
         when {
             !isScreenStarted -> {
@@ -468,6 +479,10 @@ internal class ViewfinderCaptureDelegateImpl @Inject constructor(
         updateCapture { it.copy(isSavingPicture = false) }
     }
 
+    private fun settleUnsavedPicture() {
+        updateCapture { it.copy(unsavedPictures = it.unsavedPictures - 1) }
+    }
+
     private fun failureDetails(cause: Throwable): String {
         return "osVersion: ${Build.FINGERPRINT}" +
             "\npackage: ${BuildConfig.APPLICATION_ID}:${BuildConfig.VERSION_CODE}" +
@@ -490,6 +505,7 @@ internal class ViewfinderCaptureDelegateImpl @Inject constructor(
     // still arrives and has to be kept quiet.
     private class PendingCapture {
         var isCancelled = false
+        var isCaptured = false
     }
 
     private companion object {

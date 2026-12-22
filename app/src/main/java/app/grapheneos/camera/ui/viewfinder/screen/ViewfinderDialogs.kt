@@ -8,6 +8,7 @@ import app.grapheneos.camera.ui.viewfinder.components.dialog.MicrophonePermissio
 import app.grapheneos.camera.ui.viewfinder.components.dialog.PictureFailureDetailsDialog
 import app.grapheneos.camera.ui.viewfinder.components.dialog.PictureFailureDialog
 import app.grapheneos.camera.ui.viewfinder.components.dialog.StorageLocationNotFoundDialog
+import app.grapheneos.camera.ui.viewfinder.components.dialog.VibePhotosMissingDialog
 import app.grapheneos.camera.ui.viewfinder.screen.model.PictureFailureCause
 import app.grapheneos.camera.ui.viewfinder.screen.model.ViewfinderAction.DialogAction
 import app.grapheneos.camera.ui.viewfinder.screen.model.ViewfinderDialog as Dialog
@@ -36,6 +37,12 @@ internal fun ViewfinderDialogs(
         is Dialog.StorageLocationNotFound -> StorageLocationNotFoundDialog(
             onDismiss = onDismiss,
             onCameraSettingsClick = { onAction(DialogAction.Choice.CameraSettingsClicked) },
+        )
+
+        is Dialog.VibePhotosMissing -> VibePhotosMissingDialog(
+            onInstallClick = { onAction(DialogAction.Choice.InstallVibePhotosClicked) },
+            onOtherAppsClick = { onAction(DialogAction.Choice.OtherShareAppsClicked) },
+            onDismiss = onDismiss,
         )
 
         is Dialog.PictureFailure -> when {

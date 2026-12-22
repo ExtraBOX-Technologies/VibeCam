@@ -32,6 +32,7 @@ internal class ViewfinderUiStateMapperImpl @Inject constructor() : ViewfinderUiS
             flipCamera = flipCamera(state),
             thirdOption = thirdOption(state),
             cancelButtonVisible = cancelButtonVisible(state),
+            nearbyShareVisible = nearbyShareVisible(state),
             selfTimer = selfTimer(state),
             recording = recording(state),
             qr = qr(state),
@@ -201,6 +202,18 @@ internal class ViewfinderUiStateMapperImpl @Inject constructor() : ViewfinderUiS
         return !state.isQrMode() &&
             !state.capture.isSelfTimerRunning() &&
             !state.recording.isRecording()
+    }
+
+    // A video is stored a moment after its recording ends; until then the last item is older.
+    private fun nearbyShareVisible(state: ViewfinderState): Boolean {
+        val isItemOnItsWay = state.capture.unsavedPictures > 0 || state.capture.isSavingPicture
+        val hasItem = state.gallery.thumbnail != null || isItemOnItsWay
+        val isRecordingUnderway = state.recording.isActive() || state.recording.isSaving
+
+        return hasItem &&
+            !isRecordingUnderway &&
+            !state.isSecureSession &&
+            !state.isCaptureSession
     }
 
     private fun selfTimer(state: ViewfinderState): SelfTimerUiModel {

@@ -296,6 +296,15 @@ class ViewfinderViewModelInputTest : ViewfinderViewModelTestBase() {
     }
 
     @Test
+    fun nearbyShareClicked_sharesTheLatestItemNearby() {
+        runTest {
+            createViewModel().onAction(CaptureAction.NearbyShareClicked)
+
+            verify(exactly = 1) { galleryDelegate.shareLastCapturedItemNearby() }
+        }
+    }
+
+    @Test
     fun previewPressed_withTheSettingsPanelOpen_onlyClosesIt() {
         runTest {
             val viewModel = createViewModel()

@@ -4,6 +4,8 @@ sealed interface ViewfinderDialog {
 
     data object StorageLocationNotFound : ViewfinderDialog
 
+    data object VibePhotosMissing : ViewfinderDialog
+
     data class CameraPermission(
         val offersSettings: Boolean,
     ) : ViewfinderDialog

@@ -17,6 +17,12 @@ internal interface CapturedItemIntents {
         item: CapturedItem,
     ): Int?
 
+    /** Opens Vibe Photos' list of nearby devices to send [item] to. */
+    fun shareNearby(
+        activity: Activity,
+        item: CapturedItem,
+    ): NearbyShareResult
+
     @StringRes
     fun edit(
         activity: Activity,
@@ -42,20 +48,59 @@ internal class CapturedItemIntentsImpl @Inject constructor() : CapturedItemInten
         activity: Activity,
         item: CapturedItem,
     ): Int? {
-        val intent = Intent(Intent.ACTION_SEND).apply {
-            putExtra(Intent.EXTRA_STREAM, item.uri)
-            setDataAndType(item.uri, item.mimeType())
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }
-
         return try {
-            val chooser = Intent.createChooser(intent, activity.getString(R.string.share_image))
+            val title = activity.getString(R.string.share_image)
+            val chooser = Intent.createChooser(sendIntent(item), title)
 
             activity.startActivity(chooser)
             null
         } catch (e: SecurityException) {
             Log.e(TAG, "unable to share ${item.uiName()}", e)
             R.string.unable_to_share_media
+        }
+    }
+
+    override fun shareNearby(
+        activity: Activity,
+        item: CapturedItem,
+    ): NearbyShareResult {
+        return try {
+            val isOpened = VIBE_PHOTOS_PACKAGES.any { packageName ->
+                startIfInstalled(
+                    activity = activity,
+                    intent = sendIntent(item).setPackage(packageName),
+                )
+            }
+
+            when {
+                isOpened -> NearbyShareResult.OPENED
+                else -> NearbyShareResult.APP_MISSING
+            }
+        } catch (e: SecurityException) {
+            Log.e(TAG, "unable to share ${item.uiName()} nearby", e)
+            NearbyShareResult.FAILED
+        }
+    }
+
+    // Starting an app works without declaring it in the manifest's queries, unlike looking it up.
+    private fun startIfInstalled(
+        activity: Activity,
+        intent: Intent,
+    ): Boolean {
+        return try {
+            activity.startActivity(intent)
+            true
+        } catch (e: ActivityNotFoundException) {
+            Log.i(TAG, "${intent.`package`} is not available", e)
+            false
+        }
+    }
+
+    private fun sendIntent(item: CapturedItem): Intent {
+        return Intent(Intent.ACTION_SEND).apply {
+            putExtra(Intent.EXTRA_STREAM, item.uri)
+            setDataAndType(item.uri, item.mimeType())
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
     }
 
@@ -118,5 +163,10 @@ internal class CapturedItemIntentsImpl @Inject constructor() : CapturedItemInten
 
     private companion object {
         private const val TAG = "CapturedItemIntents"
+
+        private val VIBE_PHOTOS_PACKAGES = listOf(
+            "tech.extrabox.vibephotos",
+            "tech.extrabox.vibephotos.dev",
+        )
     }
 }

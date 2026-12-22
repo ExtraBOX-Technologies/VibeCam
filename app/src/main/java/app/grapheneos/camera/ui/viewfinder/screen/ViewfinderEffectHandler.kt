@@ -1,16 +1,19 @@
 package app.grapheneos.camera.ui.viewfinder.screen
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
 import android.provider.MediaStore
 import android.provider.Settings
+import android.util.Log
 import android.view.View
 import android.view.animation.AlphaAnimation
 import android.view.animation.Animation
 import android.view.animation.LinearInterpolator
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.net.toUri
 import androidx.lifecycle.lifecycleScope
 import app.grapheneos.camera.R
 import app.grapheneos.camera.data.core.model.VideoQuality
@@ -18,6 +21,7 @@ import app.grapheneos.camera.data.media.model.CapturedItem
 import app.grapheneos.camera.data.permission.model.AppPermission
 import app.grapheneos.camera.ui.activities.MainActivity
 import app.grapheneos.camera.ui.mediaactions.CapturedItemIntents
+import app.grapheneos.camera.ui.mediaactions.NearbyShareResult
 import app.grapheneos.camera.ui.settingvalues.videoQualityTitle
 import app.grapheneos.camera.ui.viewfinder.components.qr.showMoreQrFormatOptions
 import app.grapheneos.camera.ui.viewfinder.components.qr.showQrResultDialog
@@ -56,6 +60,8 @@ internal class ViewfinderEffectHandlerImpl(
             is Effect.FlashPreview -> flashPreview(effect.selfIlluminate)
             is Effect.ShowQrFormats -> showQrFormats()
             is Effect.ShareCapturedItem -> share(effect.item)
+            is Effect.ShareCapturedItemNearby -> shareNearby(effect.item)
+            is Effect.OpenVibePhotosPage -> openVibePhotosPage()
             is Effect.Location -> handleLocation(effect)
             is Effect.CaptureResult -> handleCaptureResult(effect)
             is Effect.Recording -> handleRecording(effect)
@@ -193,6 +199,28 @@ internal class ViewfinderEffectHandlerImpl(
         }
     }
 
+    private fun shareNearby(item: CapturedItem) {
+        val result = capturedItemIntents.shareNearby(
+            activity = activity,
+            item = item,
+        )
+
+        when (result) {
+            NearbyShareResult.OPENED -> Unit
+            NearbyShareResult.APP_MISSING -> onAction(DialogAction.VibePhotosNotFound)
+            NearbyShareResult.FAILED -> activity.showMessage(R.string.unable_to_share_media)
+        }
+    }
+
+    private fun openVibePhotosPage() {
+        try {
+            activity.startActivity(Intent(Intent.ACTION_VIEW, VIBE_PHOTOS_URL.toUri()))
+        } catch (exception: ActivityNotFoundException) {
+            Log.w(TAG, "No app opens $VIBE_PHOTOS_URL", exception)
+            activity.showMessage(R.string.no_browser_found)
+        }
+    }
+
     private fun showLocationDisabled(offersSettings: Boolean) {
         val action = when {
             offersSettings -> activity.getString(R.string.enable)
@@ -275,6 +303,8 @@ internal class ViewfinderEffectHandlerImpl(
     }
 
     private companion object {
+        private const val TAG = "ViewfinderEffects"
+        private const val VIBE_PHOTOS_URL = "https://github.com/ExtraBOX-Technologies/VibePhotos"
         private const val PREVIEW_SNAP_DURATION = 200L
         private const val SELF_ILLUMINATION_OVERLAY_DURATION = 200L
         private const val INLINE_DATA = "inline-data"

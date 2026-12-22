@@ -7,6 +7,8 @@ data class ViewfinderCaptureState(
     val isShutterHeld: Boolean = false,
     val isTakingPicture: Boolean = false,
     val isSavingPicture: Boolean = false,
+    /** Pictures taken but not stored yet, so the last captured item is still an older one. */
+    val unsavedPictures: Int = 0,
     val selfTimerRemaining: Duration? = null,
 ) {
 

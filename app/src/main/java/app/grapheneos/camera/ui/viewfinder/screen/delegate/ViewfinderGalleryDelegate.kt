@@ -20,6 +20,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 interface ViewfinderGalleryDelegate {
@@ -45,6 +46,9 @@ interface ViewfinderGalleryDelegate {
 
     fun shareLastCapturedItem()
 
+    /** Waits for a picture that is still being stored, and shares nothing if storing it fails. */
+    fun shareLastCapturedItemNearby()
+
     fun onStorageLocationNotFound()
 }
 
@@ -65,6 +69,7 @@ internal class ViewfinderGalleryDelegateImpl @Inject constructor(
 
     private var host: ViewfinderHost? = null
     private var thumbnailLoad: Job? = null
+    private var nearbyShare: Job? = null
 
     override fun bind(
         scope: CoroutineScope,
@@ -171,6 +176,25 @@ internal class ViewfinderGalleryDelegateImpl @Inject constructor(
         }
 
         stateHolder.postEffect(effect)
+    }
+
+    override fun shareLastCapturedItemNearby() {
+        if (entryPoint.isSecureSession) {
+            stateHolder.postEffect(Effect.ShowMessage(R.string.sharing_not_allowed))
+            return
+        }
+
+        nearbyShare?.cancel()
+        nearbyShare = scope.launch(mainDispatcher) {
+            val isSaving = stateHolder.state.value.capture.unsavedPictures > 0
+            val previousItem = capturedItemSession.lastCapturedItem
+
+            stateHolder.state.first { it.capture.unsavedPictures == 0 }
+
+            capturedItemSession.lastCapturedItem
+                ?.takeUnless { isSaving && it == previousItem }
+                ?.let { stateHolder.postEffect(Effect.ShareCapturedItemNearby(it)) }
+        }
     }
 
     override fun onStorageLocationNotFound() {

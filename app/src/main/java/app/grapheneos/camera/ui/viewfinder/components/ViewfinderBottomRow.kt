@@ -1,6 +1,7 @@
 package app.grapheneos.camera.ui.viewfinder.components
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -9,6 +10,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.MicOff
 import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.outlined.WifiTethering
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -30,17 +32,19 @@ import app.grapheneos.camera.ui.core.theme.cameraColors
 private val HORIZONTAL_PADDING = 16.dp
 
 /**
- * The row under the mode tabs: quick settings at the start, which a recording cannot use, and
- * the microphone toggle at the end while a recording with sound runs. They never share a place,
- * so a tap meant for one as a recording starts or stops cannot land on the other.
+ * The row under the mode tabs: quick settings at the start, which a recording cannot use. At the
+ * end, the button that sends the last capture to a nearby device, or the microphone toggle while
+ * a recording with sound runs.
  */
 @Composable
 internal fun ViewfinderBottomRow(
     isVideoMode: Boolean,
     showsMuteToggle: Boolean,
     isMuted: Boolean,
+    showsNearbyShare: Boolean,
     onQuickSettingsClick: () -> Unit,
     onMuteToggleClick: () -> Unit,
+    onNearbyShareClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Row(
@@ -59,15 +63,24 @@ internal fun ViewfinderBottomRow(
             )
         }
         Spacer(modifier = Modifier.weight(1f))
-        AnimatedVisibility(
-            visible = showsMuteToggle,
-            enter = FADE_IN,
-            exit = FADE_OUT,
-        ) {
-            MuteToggle(
-                isMuted = isMuted,
-                onClick = onMuteToggleClick,
-            )
+        Box {
+            androidx.compose.animation.AnimatedVisibility(
+                visible = showsNearbyShare && !showsMuteToggle,
+                enter = FADE_IN,
+                exit = FADE_OUT,
+            ) {
+                NearbyShareButton(onClick = onNearbyShareClick)
+            }
+            androidx.compose.animation.AnimatedVisibility(
+                visible = showsMuteToggle,
+                enter = FADE_IN,
+                exit = FADE_OUT,
+            ) {
+                MuteToggle(
+                    isMuted = isMuted,
+                    onClick = onMuteToggleClick,
+                )
+            }
         }
     }
 }
@@ -85,6 +98,18 @@ private fun QuickSettingsButton(
     OverlayIconButton(
         onClick = onClick,
         icon = Icons.Outlined.Tune,
+        modifier = Modifier.semantics { contentDescription = description },
+        colors = controlColors(),
+    )
+}
+
+@Composable
+private fun NearbyShareButton(onClick: () -> Unit) {
+    val description = stringResource(R.string.send_nearby)
+
+    OverlayIconButton(
+        onClick = onClick,
+        icon = Icons.Outlined.WifiTethering,
         modifier = Modifier.semantics { contentDescription = description },
         colors = controlColors(),
     )
@@ -128,22 +153,28 @@ private fun ViewfinderBottomRowPreview() {
             isVideoMode = true,
             showsMuteToggle = false,
             isMuted = false,
+            showsNearbyShare = true,
             onQuickSettingsClick = {},
             onMuteToggleClick = {},
+            onNearbyShareClick = {},
         )
         ViewfinderBottomRow(
             isVideoMode = true,
             showsMuteToggle = true,
             isMuted = false,
+            showsNearbyShare = true,
             onQuickSettingsClick = {},
             onMuteToggleClick = {},
+            onNearbyShareClick = {},
         )
         ViewfinderBottomRow(
             isVideoMode = true,
             showsMuteToggle = true,
             isMuted = true,
+            showsNearbyShare = false,
             onQuickSettingsClick = {},
             onMuteToggleClick = {},
+            onNearbyShareClick = {},
         )
     }
 }

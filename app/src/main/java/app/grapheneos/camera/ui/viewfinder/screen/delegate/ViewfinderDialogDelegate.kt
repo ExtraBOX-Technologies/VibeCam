@@ -15,6 +15,7 @@ interface ViewfinderDialogDelegate {
 
     fun close()
     fun dismiss()
+    fun showVibePhotosMissing()
     fun showPictureFailureDetails()
     fun copyPictureFailureDetails()
     fun copy(text: String)
@@ -43,6 +44,10 @@ internal class ViewfinderDialogDelegateImpl @Inject constructor(
         if (dialog is ViewfinderDialog.CameraPermission) {
             stateHolder.postNavEvent(NavEvent.CloseScreen)
         }
+    }
+
+    override fun showVibePhotosMissing() {
+        stateHolder.update { it.copy(dialog = ViewfinderDialog.VibePhotosMissing) }
     }
 
     override fun showPictureFailureDetails() {

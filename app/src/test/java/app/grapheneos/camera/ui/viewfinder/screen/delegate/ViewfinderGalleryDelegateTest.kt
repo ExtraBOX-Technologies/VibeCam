@@ -246,6 +246,98 @@ class ViewfinderGalleryDelegateTest {
     }
 
     @Test
+    fun shareLastCapturedItemNearby_withNothingBeingSaved_sharesTheLastItem() {
+        runTest {
+            every { capturedItemSession.lastCapturedItem } returns ITEM
+            val effects = collectEffects(stateHolder)
+            val delegate = createDelegate()
+
+            delegate.shareLastCapturedItemNearby()
+
+            assertEquals(listOf(Effect.ShareCapturedItemNearby(ITEM)), effects)
+        }
+    }
+
+    @Test
+    fun shareLastCapturedItemNearby_whileAPictureIsSaved_waitsForThatPicture() {
+        runTest {
+            every { capturedItemSession.lastCapturedItem } returns ITEM
+            val effects = collectEffects(stateHolder)
+            val delegate = createDelegate()
+            setUnsavedPictures(1)
+
+            delegate.shareLastCapturedItemNearby()
+            assertTrue(effects.isEmpty())
+
+            every { capturedItemSession.lastCapturedItem } returns NEWER_ITEM
+            setUnsavedPictures(0)
+
+            assertEquals(listOf(Effect.ShareCapturedItemNearby(NEWER_ITEM)), effects)
+        }
+    }
+
+    @Test
+    fun shareLastCapturedItemNearby_whenThePictureIsNotSaved_doesNotShareTheOlderOne() {
+        runTest {
+            every { capturedItemSession.lastCapturedItem } returns ITEM
+            val effects = collectEffects(stateHolder)
+            val delegate = createDelegate()
+            setUnsavedPictures(1)
+
+            delegate.shareLastCapturedItemNearby()
+            setUnsavedPictures(0)
+
+            assertTrue(effects.isEmpty())
+        }
+    }
+
+    @Test
+    fun shareLastCapturedItemNearby_whileTheFirstPictureIsSaved_waitsForIt() {
+        runTest {
+            every { capturedItemSession.lastCapturedItem } returns null
+            val effects = collectEffects(stateHolder)
+            val delegate = createDelegate()
+            setUnsavedPictures(1)
+
+            delegate.shareLastCapturedItemNearby()
+            every { capturedItemSession.lastCapturedItem } returns ITEM
+            setUnsavedPictures(0)
+
+            assertEquals(listOf(Effect.ShareCapturedItemNearby(ITEM)), effects)
+        }
+    }
+
+    @Test
+    fun shareLastCapturedItemNearby_tappedTwiceWhileWaiting_sharesOnce() {
+        runTest {
+            every { capturedItemSession.lastCapturedItem } returns ITEM
+            val effects = collectEffects(stateHolder)
+            val delegate = createDelegate()
+            setUnsavedPictures(1)
+
+            delegate.shareLastCapturedItemNearby()
+            delegate.shareLastCapturedItemNearby()
+            every { capturedItemSession.lastCapturedItem } returns NEWER_ITEM
+            setUnsavedPictures(0)
+
+            assertEquals(listOf(Effect.ShareCapturedItemNearby(NEWER_ITEM)), effects)
+        }
+    }
+
+    @Test
+    fun shareLastCapturedItemNearby_inASecureSession_isNotAllowed() {
+        runTest {
+            every { capturedItemSession.lastCapturedItem } returns ITEM
+            val effects = collectEffects(stateHolder)
+            val delegate = createDelegate(entryPoint = cameraEntryPoint(isSecureSession = true))
+
+            delegate.shareLastCapturedItemNearby()
+
+            assertEquals(listOf(Effect.ShowMessage(R.string.sharing_not_allowed)), effects)
+        }
+    }
+
+    @Test
     fun storageLocationNotFound_showsTheDialogOnlyOnceTheLocationIsReverted() {
         runTest {
             val delegate = createDelegate()
@@ -272,6 +364,10 @@ class ViewfinderGalleryDelegateTest {
 
             assertTrue(isRevertFinished)
         }
+    }
+
+    private fun setUnsavedPictures(count: Int) {
+        stateHolder.update { it.copy(capture = it.capture.copy(unsavedPictures = count)) }
     }
 
     private fun thumbnail(): Bitmap? {
@@ -325,6 +421,12 @@ class ViewfinderGalleryDelegateTest {
         val ITEM = CapturedItem(
             type = CapturedItemType.IMAGE,
             dateString = "20260920_120000_000",
+            uri = Uri.EMPTY,
+        )
+
+        val NEWER_ITEM = CapturedItem(
+            type = CapturedItemType.IMAGE,
+            dateString = "20260920_120001_000",
             uri = Uri.EMPTY,
         )
     }

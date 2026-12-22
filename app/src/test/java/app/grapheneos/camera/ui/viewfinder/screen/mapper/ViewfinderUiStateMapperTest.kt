@@ -14,6 +14,7 @@ import app.grapheneos.camera.ui.viewfinder.screen.model.ViewfinderUiState
 import app.grapheneos.camera.ui.viewfinder.screen.model.state.RecordingPhase
 import app.grapheneos.camera.ui.viewfinder.screen.model.state.ViewfinderCaptureResult
 import app.grapheneos.camera.ui.viewfinder.screen.model.state.ViewfinderCaptureState
+import app.grapheneos.camera.ui.viewfinder.screen.model.state.ViewfinderGalleryState
 import app.grapheneos.camera.ui.viewfinder.screen.model.state.ViewfinderRecordingState
 import app.grapheneos.camera.ui.viewfinder.screen.model.state.ViewfinderSessionState
 import app.grapheneos.camera.ui.viewfinder.screen.model.state.ViewfinderState
@@ -572,15 +573,43 @@ class ViewfinderUiStateMapperTest {
         assertTrue(map(keepsScreenAwake = true).keepScreenOn)
     }
 
+    @Test
+    fun nearbyShare_isOfferedFromTheFirstShutterPress() {
+        val taking = ViewfinderCaptureState(unsavedPictures = 1)
+        val saving = ViewfinderCaptureState(isSavingPicture = true)
+
+        assertFalse(map().nearbyShareVisible)
+        assertTrue(map(capture = taking).nearbyShareVisible)
+        assertTrue(map(capture = saving).nearbyShareVisible)
+        assertTrue(map(gallery = CAPTURED).nearbyShareVisible)
+    }
+
+    @Test
+    fun nearbyShare_isHiddenUntilARecordingIsStored() {
+        val recording = ViewfinderRecordingState(phase = RecordingPhase.RECORDING)
+        val saving = ViewfinderRecordingState(isSaving = true)
+
+        assertFalse(map(gallery = CAPTURED, recording = recording).nearbyShareVisible)
+        assertFalse(map(gallery = CAPTURED, recording = saving).nearbyShareVisible)
+    }
+
+    @Test
+    fun nearbyShare_isNotOfferedOnTheLockScreenOrToAnAppAskingForAPhoto() {
+        assertFalse(map(gallery = CAPTURED, isSecureSession = true).nearbyShareVisible)
+        assertFalse(map(gallery = CAPTURED, isCaptureSession = true).nearbyShareVisible)
+    }
+
     private fun map(
         mode: CameraMode = CameraMode.CAMERA,
         requiresVideoModeOnly: Boolean = false,
         isCaptureSession: Boolean = false,
+        isSecureSession: Boolean = false,
         showsCameraModeTabs: Boolean = true,
         settings: CameraSettings = CameraSettings(),
         session: ViewfinderSessionState = ViewfinderSessionState(),
         capture: ViewfinderCaptureState = ViewfinderCaptureState(),
         recording: ViewfinderRecordingState = ViewfinderRecordingState(),
+        gallery: ViewfinderGalleryState = ViewfinderGalleryState(),
         keepsScreenAwake: Boolean = false,
     ): ViewfinderUiState {
         return mapper.map(
@@ -588,11 +617,13 @@ class ViewfinderUiStateMapperTest {
                 mode = mode,
                 requiresVideoModeOnly = requiresVideoModeOnly,
                 isCaptureSession = isCaptureSession,
+                isSecureSession = isSecureSession,
                 showsCameraModeTabs = showsCameraModeTabs,
                 settings = settings,
                 session = session,
                 capture = capture,
                 recording = recording,
+                gallery = gallery,
                 keepsScreenAwake = keepsScreenAwake,
             ),
         )
@@ -600,5 +631,7 @@ class ViewfinderUiStateMapperTest {
 
     private companion object {
         const val SOME_SECONDS = 3
+
+        val CAPTURED = ViewfinderGalleryState(thumbnail = createBitmap(1, 1))
     }
 }

@@ -53,6 +53,7 @@ import app.grapheneos.camera.ui.viewfinder.components.ViewfinderBottomRow
 import app.grapheneos.camera.ui.viewfinder.screen.ViewfinderOverlay
 import app.grapheneos.camera.ui.viewfinder.screen.ViewfinderScreenModel
 import app.grapheneos.camera.ui.viewfinder.screen.model.ViewfinderAction
+import app.grapheneos.camera.ui.viewfinder.screen.model.ViewfinderAction.CaptureAction
 import app.grapheneos.camera.ui.viewfinder.screen.model.ViewfinderAction.RecordingAction
 import app.grapheneos.camera.ui.viewfinder.screen.model.ViewfinderAction.SettingsAction
 import app.grapheneos.camera.ui.viewfinder.screen.model.ViewfinderUiState
@@ -244,12 +245,18 @@ private fun BoxScope.BottomRowLayer(
                 isVideoMode = uiState.mode.isVideo,
                 showsMuteToggle = recording.muteToggleVisible,
                 isMuted = recording.isMuted,
+                showsNearbyShare = uiState.nearbyShareVisible,
                 onQuickSettingsClick = {
                     if (enabled) {
                         onAction(SettingsAction.QuickSettingsButtonClicked)
                     }
                 },
                 onMuteToggleClick = { onAction(RecordingAction.MuteToggleClicked) },
+                onNearbyShareClick = {
+                    if (enabled) {
+                        onAction(CaptureAction.NearbyShareClicked)
+                    }
+                },
                 modifier = Modifier
                     .align(Alignment.BottomStart)
                     .padding(bottom = insets.bottomRow),
