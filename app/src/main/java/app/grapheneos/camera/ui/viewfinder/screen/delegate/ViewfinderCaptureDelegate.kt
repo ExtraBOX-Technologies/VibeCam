@@ -65,6 +65,10 @@ interface ViewfinderCaptureDelegate {
     fun holdShutter()
 
     fun takePicture()
+
+    /** Asks for one more picture as soon as the camera is done with the one being taken. */
+    fun requestNextPicture()
+
     fun takePreviewPicture()
     fun cancelPictureCapture()
 
@@ -183,6 +187,10 @@ internal class ViewfinderCaptureDelegateImpl @Inject constructor(
                 }
             }
         }
+    }
+
+    override fun requestNextPicture() {
+        updateCapture { it.copy(isNextPictureRequested = it.isTakingPicture) }
     }
 
     override fun takePreviewPicture() {
@@ -311,6 +319,10 @@ internal class ViewfinderCaptureDelegateImpl @Inject constructor(
         pending: PendingCapture,
         event: CapturedImageEvent,
     ) {
+        val isNextPictureDue = event is CapturedImageEvent.Captured &&
+            pendingCapture === pending &&
+            stateHolder.state.value.capture.isNextPictureRequested
+
         when (event) {
             is CapturedImageEvent.Captured -> {
                 pending.isCaptured = true
@@ -330,6 +342,10 @@ internal class ViewfinderCaptureDelegateImpl @Inject constructor(
         }
 
         onCapturedImageEvent(event)
+
+        if (isNextPictureDue) {
+            _captureEvents.trySend(ViewfinderCaptureEvent.NextPictureDue)
+        }
     }
 
     private fun finish(pending: PendingCapture) {
@@ -338,7 +354,12 @@ internal class ViewfinderCaptureDelegateImpl @Inject constructor(
         }
 
         pendingCapture = null
-        updateCapture { it.copy(isTakingPicture = false) }
+        updateCapture {
+            it.copy(
+                isTakingPicture = false,
+                isNextPictureRequested = false,
+            )
+        }
     }
 
     private fun onCapturedImageEvent(event: CapturedImageEvent) {

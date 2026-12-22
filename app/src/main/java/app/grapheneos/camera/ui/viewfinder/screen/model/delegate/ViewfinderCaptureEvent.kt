@@ -9,6 +9,8 @@ sealed interface ViewfinderCaptureEvent {
 
     data object SelfTimerFinished : ViewfinderCaptureEvent
 
+    data object NextPictureDue : ViewfinderCaptureEvent
+
     data class PhotoCaptured(
         val photo: Bitmap,
     ) : ViewfinderCaptureEvent

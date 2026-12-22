@@ -12,5 +12,6 @@ data class CaptureButtonUiModel(
     @StringRes val description: Int = R.string.capture,
     val visible: Boolean = true,
     val enabled: Boolean = true,
+    val dimmed: Boolean = false,
     val recording: Boolean = false,
 )

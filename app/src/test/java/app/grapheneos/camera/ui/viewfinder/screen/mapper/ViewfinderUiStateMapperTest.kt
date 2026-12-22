@@ -295,11 +295,12 @@ class ViewfinderUiStateMapperTest {
     }
 
     @Test
-    fun captureButton_isDisabledWhileAPictureIsTaken() {
+    fun captureButton_whileAPictureIsTaken_isDimmedButTakesTheNextPress() {
         val taking = map(capture = ViewfinderCaptureState(isTakingPicture = true))
 
-        assertFalse(taking.captureButton.enabled)
-        assertTrue(map().captureButton.enabled)
+        assertTrue(taking.captureButton.dimmed)
+        assertTrue(taking.captureButton.enabled)
+        assertFalse(map().captureButton.dimmed)
     }
 
     @Test

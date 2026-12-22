@@ -342,6 +342,7 @@ class ViewfinderViewModel @AssistedInject constructor(
     private fun onCaptureEvent(event: ViewfinderCaptureEvent) {
         when (event) {
             is ViewfinderCaptureEvent.SelfTimerFinished -> takePicture()
+            is ViewfinderCaptureEvent.NextPictureDue -> takePicture()
 
             is ViewfinderCaptureEvent.PhotoCaptured -> {
                 showCaptureResult(ViewfinderCaptureResult.Photo(image = event.photo))
@@ -489,7 +490,7 @@ class ViewfinderViewModel @AssistedInject constructor(
                 )
             }
 
-            state.capture.isTakingPicture -> Unit
+            state.capture.isTakingPicture -> captureDelegate.requestNextPicture()
 
             state.isCaptureSession -> {
                 emitEffect(Effect.ShowMessage(R.string.capturing_image))

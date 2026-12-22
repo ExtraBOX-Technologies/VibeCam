@@ -38,8 +38,11 @@ class CaptureButton @JvmOverloads constructor(
 
         contentDescription = context.getString(state.description)
 
-        if (state.enabled != previous?.enabled) {
-            renderEnabled(state.enabled)
+        isEnabled = state.enabled
+
+        val isDimmed = state.isDimmed()
+        if (isDimmed != previous?.isDimmed()) {
+            renderDimmed(isDimmed)
         }
 
         if (previous != null && state.recording != previous.recording) {
@@ -47,12 +50,14 @@ class CaptureButton @JvmOverloads constructor(
         }
     }
 
-    private fun renderEnabled(enabled: Boolean) {
-        isEnabled = enabled
+    private fun CaptureButtonUiModel.isDimmed(): Boolean {
+        return dimmed || !enabled
+    }
 
+    private fun renderDimmed(dimmed: Boolean) {
         val targetAlpha = when {
-            enabled -> ENABLED_ALPHA
-            else -> DISABLED_ALPHA
+            dimmed -> DIMMED_ALPHA
+            else -> FULL_ALPHA
         }
         val animation = AlphaAnimation(alpha, targetAlpha)
         animation.duration = FADE_DURATION
@@ -99,8 +104,8 @@ class CaptureButton @JvmOverloads constructor(
 
     private companion object {
         private const val FADE_DURATION = 200L
-        private const val ENABLED_ALPHA = 1f
-        private const val DISABLED_ALPHA = 0.6f
+        private const val FULL_ALPHA = 1f
+        private const val DIMMED_ALPHA = 0.6f
         private const val CORNER_DURATION = 300L
         private const val IDLE_CORNER_DP = 16f
         private const val RECORDING_CORNER_DP = 8f

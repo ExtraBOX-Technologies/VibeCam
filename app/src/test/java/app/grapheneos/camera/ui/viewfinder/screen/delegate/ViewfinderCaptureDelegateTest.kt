@@ -306,6 +306,40 @@ class ViewfinderCaptureDelegateTest {
     }
 
     @Test
+    fun nextPictureRequested_isDueOnceTheCameraIsDoneWithThisOne() {
+        runTest {
+            val delegate = createDelegate()
+            val events = collectEvents(delegate)
+
+            delegate.takePicture()
+            delegate.requestNextPicture()
+            delegate.requestNextPicture()
+            assertTrue(events.isEmpty())
+
+            emitCaptureEvent(CapturedImageEvent.Captured)
+
+            assertEquals(listOf(ViewfinderCaptureEvent.NextPictureDue), events)
+            assertFalse(capture().isNextPictureRequested)
+        }
+    }
+
+    @Test
+    fun nextPictureRequested_isForgottenWhenTheCaptureIsCancelled() {
+        runTest {
+            val delegate = createDelegate()
+            val events = collectEvents(delegate)
+
+            delegate.takePicture()
+            delegate.requestNextPicture()
+            delegate.cancelPictureCapture()
+            emitCaptureEvent(CapturedImageEvent.Captured)
+
+            assertFalse(ViewfinderCaptureEvent.NextPictureDue in events)
+            assertFalse(capture().isNextPictureRequested)
+        }
+    }
+
+    @Test
     fun aPicture_countsAsUnsavedFromTheShutterUntilItIsStored() {
         runTest {
             val delegate = createDelegate()

@@ -164,7 +164,7 @@ class ViewfinderViewModelPictureTest : ViewfinderViewModelTestBase() {
     }
 
     @Test
-    fun shutterClicked_whileACaptureIsInFlight_takesNothing() {
+    fun shutterClicked_whileACaptureIsInFlight_asksForTheNextPicture() {
         runTest {
             every { cameraDelegate.isCameraReady } returns true
             val viewModel = createViewModel()
@@ -178,6 +178,20 @@ class ViewfinderViewModelPictureTest : ViewfinderViewModelTestBase() {
             viewModel.onAction(CaptureAction.ShutterClicked)
 
             verify(exactly = 0) { captureDelegate.takePicture() }
+            verify(exactly = 1) { captureDelegate.requestNextPicture() }
+        }
+    }
+
+    @Test
+    fun nextPictureDue_takesIt() {
+        runTest {
+            every { cameraDelegate.isCameraReady } returns true
+            createViewModel()
+            stateHolder.update { it.copy(session = it.session.copy(canTakePicture = true)) }
+
+            captureEvents.emit(ViewfinderCaptureEvent.NextPictureDue)
+
+            verify(exactly = 1) { captureDelegate.takePicture() }
         }
     }
 
