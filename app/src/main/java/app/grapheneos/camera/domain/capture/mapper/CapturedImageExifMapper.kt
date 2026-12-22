@@ -42,11 +42,13 @@ internal class CapturedImageExifMapperImpl @Inject constructor() : CapturedImage
 
         val exifInterface = exif.exifInterface
 
-        when {
+        if (input.removeExif) {
             // The primary image's XMP is what tells a viewer that a gain map follows it.
-            input.removeExif -> exifInterface.clearExif(keepXmp = input.isUltraHdr)
-            else -> exifInterface.fixExif(input.captureTime)
+            exifInterface.clearExif(keepXmp = input.isUltraHdr)
         }
+
+        // Written even after clearing: without it, a copy on another device sorts by arrival.
+        exifInterface.fixExif(input.captureTime)
 
         // location metadata setting intentionally ignores the "clear EXIF after capture" setting
         input.metadata.location?.let {

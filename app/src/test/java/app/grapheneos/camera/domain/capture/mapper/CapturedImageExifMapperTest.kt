@@ -40,10 +40,31 @@ class CapturedImageExifMapperTest {
     }
 
     @Test
-    fun map_removingExif_dropsTheCaptureTime() {
+    fun map_removingExif_keepsTheCaptureTimeAndItsTimeZone() {
         val exif = exifOf(mapper.map(input(removeExif = true)))
 
-        assertNull(exif.getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL))
+        assertEquals(CAPTURE_TIME, exif.getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL))
+        assertEquals(CAPTURE_TIME, exif.getAttribute(ExifInterface.TAG_DATETIME))
+        assertEquals(CAPTURE_OFFSET, exif.getAttribute(ExifInterface.TAG_OFFSET_TIME_ORIGINAL))
+        assertEquals(CAPTURE_OFFSET, exif.getAttribute(ExifInterface.TAG_OFFSET_TIME))
+    }
+
+    @Test
+    fun map_removingExif_dropsWhatTheCameraWrote() {
+        val jpegBytes = withAttributes(
+            capturedImageBytes(),
+            ExifInterface.TAG_MAKE to "Google",
+            ExifInterface.TAG_MODEL to "Pixel",
+            ExifInterface.TAG_SOFTWARE to "HDR+",
+            ExifInterface.TAG_SUBSEC_TIME_ORIGINAL to "123",
+        )
+
+        val exif = exifOf(mapper.map(input(jpegBytes = jpegBytes, removeExif = true)))
+
+        assertNull(exif.getAttribute(ExifInterface.TAG_MAKE))
+        assertNull(exif.getAttribute(ExifInterface.TAG_MODEL))
+        assertNull(exif.getAttribute(ExifInterface.TAG_SOFTWARE))
+        assertNull(exif.getAttribute(ExifInterface.TAG_SUBSEC_TIME_ORIGINAL))
     }
 
     @Test
@@ -114,13 +135,20 @@ class CapturedImageExifMapperTest {
             metadata = metadata,
             removeExif = removeExif,
             isUltraHdr = isUltraHdr,
-            captureTime = ZonedDateTime.of(2026, 7, 24, 15, 30, 12, 0, ZoneOffset.UTC),
+            captureTime = ZonedDateTime.of(2026, 7, 24, 15, 30, 12, 0, ZoneOffset.ofHours(2)),
         )
     }
 
     private fun withXmp(jpegBytes: ByteArray): ByteArray {
+        return withAttributes(jpegBytes, ExifInterface.TAG_XMP to XMP)
+    }
+
+    private fun withAttributes(
+        jpegBytes: ByteArray,
+        vararg attributes: Pair<String, String>,
+    ): ByteArray {
         val exif = exifOf(jpegBytes)
-        exif.setAttribute(ExifInterface.TAG_XMP, XMP)
+        attributes.forEach { (tag, value) -> exif.setAttribute(tag, value) }
         val output = ByteArrayOutputStream()
         exif.saveAttributes(ByteArrayInputStream(jpegBytes), output)
         return output.toByteArray()
@@ -145,6 +173,8 @@ class CapturedImageExifMapperTest {
     }
 
     private companion object {
+        const val CAPTURE_TIME = "2026:07:24 15:30:12"
+        const val CAPTURE_OFFSET = "+02:00"
         const val LATITUDE = 52.374
         const val LONGITUDE = 4.9
         const val COORDINATE_TOLERANCE = 0.0001
