@@ -85,7 +85,9 @@ class TruncatedJpegRegressionTest {
         }
 
         try {
-            saver.onCaptureSuccess(mockk<ImageProxy>(relaxed = true))
+            scope.launch(pipelineThread.asCoroutineDispatcher()) {
+                saver.onCaptureSuccess(mockk<ImageProxy>(relaxed = true))
+            }
 
             val isOver = thumbnailStageOver.await(TIMEOUT_S, TimeUnit.SECONDS)
             crash.get()?.let { throw AssertionError("the thumbnail stage crashed", it) }
@@ -147,15 +149,15 @@ class TruncatedJpegRegressionTest {
 
     private fun backgroundPipeline(scope: CoroutineScope): CapturedImagePipeline {
         return object : CapturedImagePipeline {
-            override fun enqueueExtraction(extraction: suspend () -> Unit) {
+            override suspend fun enqueueExtraction(extraction: suspend () -> Unit) {
                 scope.launch(pipelineThread.asCoroutineDispatcher()) { extraction() }
             }
 
-            override fun enqueueWrite(write: suspend () -> Unit) {
+            override suspend fun enqueueWrite(write: suspend () -> Unit) {
                 scope.launch(pipelineThread.asCoroutineDispatcher()) { write() }
             }
 
-            override fun enqueueThumbnail(thumbnail: suspend () -> Unit) {
+            override suspend fun enqueueThumbnail(thumbnail: suspend () -> Unit) {
                 scope.launch(pipelineThread.asCoroutineDispatcher()) { thumbnail() }
             }
         }

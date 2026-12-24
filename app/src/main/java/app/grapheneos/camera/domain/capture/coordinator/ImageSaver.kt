@@ -66,7 +66,7 @@ internal class ImageSaver @AssistedInject constructor(
 
     private var isStorageLocationReported = false
 
-    fun onCaptureSuccess(image: ImageProxy) {
+    suspend fun onCaptureSuccess(image: ImageProxy) {
         onEvent(CapturedImageEvent.Captured)
 
         pipeline.enqueueExtraction {
@@ -74,7 +74,7 @@ internal class ImageSaver @AssistedInject constructor(
         }
     }
 
-    private fun extractJpeg(image: ImageProxy) {
+    private suspend fun extractJpeg(image: ImageProxy) {
         capturedJpeg = try {
             jpegExtractor.extract(image, jpegQuality)
         } catch (e: Exception) {

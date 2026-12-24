@@ -100,7 +100,7 @@ class ImageSaverTest {
         }
     }
 
-    private fun TestScope.captureImage() {
+    private suspend fun TestScope.captureImage() {
         val dispatcher = UnconfinedTestDispatcher(testScheduler)
         val imageSaver = imageSaver(
             scope = backgroundScope,
@@ -144,15 +144,15 @@ class ImageSaverTest {
         dispatcher: CoroutineDispatcher,
     ): CapturedImagePipeline {
         return object : CapturedImagePipeline {
-            override fun enqueueExtraction(extraction: suspend () -> Unit) {
+            override suspend fun enqueueExtraction(extraction: suspend () -> Unit) {
                 run(extraction)
             }
 
-            override fun enqueueWrite(write: suspend () -> Unit) {
+            override suspend fun enqueueWrite(write: suspend () -> Unit) {
                 run(write)
             }
 
-            override fun enqueueThumbnail(thumbnail: suspend () -> Unit) {
+            override suspend fun enqueueThumbnail(thumbnail: suspend () -> Unit) {
                 run(thumbnail)
             }
 

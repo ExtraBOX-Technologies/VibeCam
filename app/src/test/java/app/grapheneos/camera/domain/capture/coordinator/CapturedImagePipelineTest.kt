@@ -1,16 +1,20 @@
 package app.grapheneos.camera.domain.capture.coordinator
 
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -106,6 +110,38 @@ class CapturedImagePipelineTest {
             advanceUntilIdle()
 
             assertEquals(listOf("first thumbnail", "second thumbnail"), finished)
+        }
+    }
+
+    @Test
+    fun stalledThumbnails_boundTheBurstAndResumeWithoutDroppingPictures() {
+        runTest {
+            val pipeline = pipeline()
+            val release = CompletableDeferred<Unit>()
+            val pictures = (1..20).map { it.toString() }
+            val written = mutableListOf<String>()
+            val producer = backgroundScope.launch(StandardTestDispatcher(testScheduler)) {
+                pictures.forEach { picture ->
+                    pipeline.enqueueExtraction {
+                        pipeline.enqueueWrite {
+                            written += picture
+                            pipeline.enqueueThumbnail {
+                                release.await()
+                                finished += picture
+                            }
+                        }
+                    }
+                }
+            }
+
+            runCurrent()
+            assertFalse(producer.isCompleted)
+            assertEquals(pictures.take(3), written)
+            release.complete(Unit)
+            runCurrent()
+
+            assertEquals(pictures, written)
+            assertEquals(pictures, finished)
         }
     }
 

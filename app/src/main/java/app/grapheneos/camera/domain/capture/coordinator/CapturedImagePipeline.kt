@@ -10,11 +10,11 @@ import kotlinx.coroutines.launch
 
 interface CapturedImagePipeline {
 
-    fun enqueueExtraction(extraction: suspend () -> Unit)
+    suspend fun enqueueExtraction(extraction: suspend () -> Unit)
 
-    fun enqueueWrite(write: suspend () -> Unit)
+    suspend fun enqueueWrite(write: suspend () -> Unit)
 
-    fun enqueueThumbnail(thumbnail: suspend () -> Unit)
+    suspend fun enqueueThumbnail(thumbnail: suspend () -> Unit)
 }
 
 internal class CapturedImagePipelineImpl @Inject constructor(
@@ -22,9 +22,9 @@ internal class CapturedImagePipelineImpl @Inject constructor(
     @DefaultDispatcher defaultDispatcher: CoroutineDispatcher,
 ) : CapturedImagePipeline {
 
-    private val extractions = Channel<suspend () -> Unit>(capacity = Channel.UNLIMITED)
-    private val writes = Channel<suspend () -> Unit>(capacity = Channel.UNLIMITED)
-    private val thumbnails = Channel<suspend () -> Unit>(capacity = Channel.UNLIMITED)
+    private val extractions = Channel<suspend () -> Unit>(capacity = STAGE_CAPACITY)
+    private val writes = Channel<suspend () -> Unit>(capacity = STAGE_CAPACITY)
+    private val thumbnails = Channel<suspend () -> Unit>(capacity = STAGE_CAPACITY)
 
     init {
         listOf(
@@ -40,15 +40,19 @@ internal class CapturedImagePipelineImpl @Inject constructor(
         }
     }
 
-    override fun enqueueExtraction(extraction: suspend () -> Unit) {
-        extractions.trySend(extraction)
+    override suspend fun enqueueExtraction(extraction: suspend () -> Unit) {
+        extractions.send(extraction)
     }
 
-    override fun enqueueWrite(write: suspend () -> Unit) {
-        writes.trySend(write)
+    override suspend fun enqueueWrite(write: suspend () -> Unit) {
+        writes.send(write)
     }
 
-    override fun enqueueThumbnail(thumbnail: suspend () -> Unit) {
-        thumbnails.trySend(thumbnail)
+    override suspend fun enqueueThumbnail(thumbnail: suspend () -> Unit) {
+        thumbnails.send(thumbnail)
+    }
+
+    private companion object {
+        const val STAGE_CAPACITY = 1
     }
 }
