@@ -172,6 +172,7 @@ class ViewfinderCaptureDelegateTest {
 
             delegate.takePreviewPicture()
 
+            assertFalse(capture().isSavingPicture)
             assertTrue(effects.isEmpty())
         }
     }
@@ -336,33 +337,6 @@ class ViewfinderCaptureDelegateTest {
 
             assertFalse(ViewfinderCaptureEvent.NextPictureDue in events)
             assertFalse(capture().isNextPictureRequested)
-        }
-    }
-
-    @Test
-    fun aPicture_countsAsUnsavedFromTheShutterUntilItIsStored() {
-        runTest {
-            val delegate = createDelegate()
-
-            delegate.takePicture()
-            emitCaptureEvent(CapturedImageEvent.Captured)
-            captureFinished.complete(Unit)
-            assertEquals(1, capture().unsavedPictures)
-
-            emitCaptureEvent(CapturedImageEvent.Saved(item = ITEM))
-            assertEquals(0, capture().unsavedPictures)
-        }
-    }
-
-    @Test
-    fun aPictureThatFails_isNoLongerUnsaved() {
-        runTest {
-            val delegate = createDelegate()
-
-            delegate.takePicture()
-            emitCaptureEvent(CapturedImageEvent.Captured)
-            emitCaptureEvent(saveFailure(alreadyReported = false))
-            assertEquals(0, capture().unsavedPictures)
         }
     }
 

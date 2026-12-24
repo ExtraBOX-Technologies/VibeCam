@@ -264,13 +264,13 @@ class ViewfinderGalleryDelegateTest {
             every { capturedItemSession.lastCapturedItem } returns ITEM
             val effects = collectEffects(stateHolder)
             val delegate = createDelegate()
-            setUnsavedPictures(1)
+            val pending = startPicture()
 
             delegate.shareLastCapturedItemNearby()
             assertTrue(effects.isEmpty())
 
             every { capturedItemSession.lastCapturedItem } returns NEWER_ITEM
-            setUnsavedPictures(0)
+            pending.complete(NEWER_ITEM)
 
             assertEquals(listOf(Effect.ShareCapturedItemNearby(NEWER_ITEM)), effects)
         }
@@ -282,10 +282,10 @@ class ViewfinderGalleryDelegateTest {
             every { capturedItemSession.lastCapturedItem } returns ITEM
             val effects = collectEffects(stateHolder)
             val delegate = createDelegate()
-            setUnsavedPictures(1)
+            val pending = startPicture()
 
             delegate.shareLastCapturedItemNearby()
-            setUnsavedPictures(0)
+            pending.complete(null)
 
             assertTrue(effects.isEmpty())
         }
@@ -297,11 +297,11 @@ class ViewfinderGalleryDelegateTest {
             every { capturedItemSession.lastCapturedItem } returns null
             val effects = collectEffects(stateHolder)
             val delegate = createDelegate()
-            setUnsavedPictures(1)
+            val pending = startPicture()
 
             delegate.shareLastCapturedItemNearby()
             every { capturedItemSession.lastCapturedItem } returns ITEM
-            setUnsavedPictures(0)
+            pending.complete(ITEM)
 
             assertEquals(listOf(Effect.ShareCapturedItemNearby(ITEM)), effects)
         }
@@ -313,12 +313,12 @@ class ViewfinderGalleryDelegateTest {
             every { capturedItemSession.lastCapturedItem } returns ITEM
             val effects = collectEffects(stateHolder)
             val delegate = createDelegate()
-            setUnsavedPictures(1)
+            val pending = startPicture()
 
             delegate.shareLastCapturedItemNearby()
             delegate.shareLastCapturedItemNearby()
             every { capturedItemSession.lastCapturedItem } returns NEWER_ITEM
-            setUnsavedPictures(0)
+            pending.complete(NEWER_ITEM)
 
             assertEquals(listOf(Effect.ShareCapturedItemNearby(NEWER_ITEM)), effects)
         }
@@ -366,8 +366,46 @@ class ViewfinderGalleryDelegateTest {
         }
     }
 
-    private fun setUnsavedPictures(count: Int) {
-        stateHolder.update { it.copy(capture = it.capture.copy(unsavedPictures = count)) }
+    @Test
+    fun nearbyShare_whenTheSecondSaveFails_doesNotShareTheFirstPicture() {
+        runTest {
+            val effects = collectEffects(stateHolder)
+            val delegate = createDelegate()
+            val first = startPicture()
+            val second = startPicture()
+            delegate.shareLastCapturedItemNearby()
+
+            every { capturedItemSession.lastCapturedItem } returns ITEM
+            first.complete(ITEM)
+            second.complete(null)
+
+            assertTrue(effects.isEmpty())
+        }
+    }
+
+    @Test
+    fun nearbyShare_ignoresPicturesTakenAfterTheTap() {
+        runTest {
+            val effects = collectEffects(stateHolder)
+            val delegate = createDelegate()
+            val first = startPicture()
+            delegate.shareLastCapturedItemNearby()
+            val second = startPicture()
+
+            first.complete(ITEM)
+            assertEquals(listOf(Effect.ShareCapturedItemNearby(ITEM)), effects)
+            second.complete(NEWER_ITEM)
+            assertEquals(listOf(Effect.ShareCapturedItemNearby(ITEM)), effects)
+        }
+    }
+
+    private fun startPicture(): CompletableDeferred<CapturedItem?> {
+        val pending = CompletableDeferred<CapturedItem?>()
+        stateHolder.update {
+            val pictures = it.capture.pendingPictures + pending
+            it.copy(capture = it.capture.copy(pendingPictures = pictures))
+        }
+        return pending
     }
 
     private fun thumbnail(): Bitmap? {

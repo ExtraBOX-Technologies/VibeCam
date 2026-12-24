@@ -36,6 +36,7 @@ import java.io.IOException
 import javax.inject.Inject
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -46,6 +47,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 interface ViewfinderCaptureDelegate {
@@ -100,6 +103,7 @@ internal class ViewfinderCaptureDelegateImpl @Inject constructor(
 
     private var host: ViewfinderHost? = null
     private var isScreenStarted = false
+    private val captureLock = Mutex()
     private var pendingCapture: PendingCapture? = null
     private var selfTimer: Job? = null
 
@@ -133,6 +137,7 @@ internal class ViewfinderCaptureDelegateImpl @Inject constructor(
             ViewfinderCaptureState(
                 result = capture.result,
                 isShutterHeld = capture.isShutterHeld,
+                pendingPictures = capture.pendingPictures,
             )
         }
     }
@@ -156,7 +161,7 @@ internal class ViewfinderCaptureDelegateImpl @Inject constructor(
         updateCapture {
             it.copy(
                 isTakingPicture = true,
-                unsavedPictures = it.unsavedPictures + 1,
+                pendingPictures = it.pendingPictures + pending.result,
             )
         }
 
@@ -164,7 +169,11 @@ internal class ViewfinderCaptureDelegateImpl @Inject constructor(
             try {
                 val storageLocation = capturedItemRepository.storageLocation.first()
 
-                if (!pending.isCancelled) {
+                // Captured frees the shutter before the save pipeline necessarily has room for
+                // the image. Wait here so backpressure never queues more open camera buffers.
+                captureLock.withLock {
+                    if (pending.isCancelled) return@withLock
+
                     captureImage(
                         request = CaptureImageRequest(
                             storageLocation = storageLocation,
@@ -183,7 +192,7 @@ internal class ViewfinderCaptureDelegateImpl @Inject constructor(
             } finally {
                 finish(pending)
                 if (!pending.isCaptured) {
-                    settleUnsavedPicture()
+                    settlePicture(pending = pending, item = null)
                 }
             }
         }
@@ -198,7 +207,7 @@ internal class ViewfinderCaptureDelegateImpl @Inject constructor(
 
         applicationScope.launch(mainDispatcher) {
             when (val result = capturePreviewImage()) {
-                is CapturePreviewResult.Unavailable -> Unit
+                is CapturePreviewResult.Unavailable -> finishPictureSave()
                 is CapturePreviewResult.Failed -> onPreviewFailed()
                 is CapturePreviewResult.Captured -> onPreviewCaptured(result.bitmap)
             }
@@ -341,7 +350,7 @@ internal class ViewfinderCaptureDelegateImpl @Inject constructor(
             else -> Unit
         }
 
-        onCapturedImageEvent(event)
+        onCapturedImageEvent(pending = pending, event = event)
 
         if (isNextPictureDue) {
             _captureEvents.trySend(ViewfinderCaptureEvent.NextPictureDue)
@@ -362,12 +371,19 @@ internal class ViewfinderCaptureDelegateImpl @Inject constructor(
         }
     }
 
-    private fun onCapturedImageEvent(event: CapturedImageEvent) {
+    private fun onCapturedImageEvent(
+        pending: PendingCapture,
+        event: CapturedImageEvent,
+    ) {
         when (event) {
             is CapturedImageEvent.Captured -> onPictureCaptured()
             is CapturedImageEvent.ThumbnailReady -> onPictureThumbnailReady(event.thumbnail)
             is CapturedImageEvent.CaptureFailed -> onPictureCaptureFailed(event)
-            is CapturedImageEvent.SaveFailed -> onPictureSaveFailed(event)
+
+            is CapturedImageEvent.SaveFailed -> {
+                settlePicture(pending = pending, item = null)
+                onPictureSaveFailed(event)
+            }
 
             is CapturedImageEvent.StorageLocationNotFound -> {
                 _captureEvents.trySend(ViewfinderCaptureEvent.StorageLocationNotFound)
@@ -376,7 +392,7 @@ internal class ViewfinderCaptureDelegateImpl @Inject constructor(
             is CapturedImageEvent.Saved -> {
                 storeLastCapturedItem(event.item)
                 _captureEvents.trySend(ViewfinderCaptureEvent.Saved(event.item))
-                settleUnsavedPicture()
+                settlePicture(pending = pending, item = event.item)
             }
 
             is CapturedImageEvent.LocationUnavailable -> {
@@ -420,7 +436,6 @@ internal class ViewfinderCaptureDelegateImpl @Inject constructor(
         Log.e(TAG, "unable to save a picture", event.cause)
 
         finishPictureSave()
-        settleUnsavedPicture()
 
         when {
             !isScreenStarted -> {
@@ -500,8 +515,9 @@ internal class ViewfinderCaptureDelegateImpl @Inject constructor(
         updateCapture { it.copy(isSavingPicture = false) }
     }
 
-    private fun settleUnsavedPicture() {
-        updateCapture { it.copy(unsavedPictures = it.unsavedPictures - 1) }
+    private fun settlePicture(pending: PendingCapture, item: CapturedItem?) {
+        updateCapture { it.copy(pendingPictures = it.pendingPictures - pending.result) }
+        pending.result.complete(item)
     }
 
     private fun failureDetails(cause: Throwable): String {
@@ -525,6 +541,7 @@ internal class ViewfinderCaptureDelegateImpl @Inject constructor(
     // Cancelling does not stop the request CameraX is already serving, so its failure
     // still arrives and has to be kept quiet.
     private class PendingCapture {
+        val result = CompletableDeferred<CapturedItem?>()
         var isCancelled = false
         var isCaptured = false
     }

@@ -20,7 +20,6 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 interface ViewfinderGalleryDelegate {
@@ -185,15 +184,15 @@ internal class ViewfinderGalleryDelegateImpl @Inject constructor(
         }
 
         nearbyShare?.cancel()
-        nearbyShare = scope.launch(mainDispatcher) {
-            val isSaving = stateHolder.state.value.capture.unsavedPictures > 0
-            val previousItem = capturedItemSession.lastCapturedItem
-
-            stateHolder.state.first { it.capture.unsavedPictures == 0 }
-
-            capturedItemSession.lastCapturedItem
-                ?.takeUnless { isSaving && it == previousItem }
-                ?.let { stateHolder.postEffect(Effect.ShareCapturedItemNearby(it)) }
+        val pending = stateHolder.state.value.capture.pendingPictures.lastOrNull()
+        if (pending == null) {
+            capturedItemSession.lastCapturedItem?.let {
+                stateHolder.postEffect(Effect.ShareCapturedItemNearby(it))
+            }
+        } else {
+            nearbyShare = scope.launch(mainDispatcher) {
+                pending.await()?.let { stateHolder.postEffect(Effect.ShareCapturedItemNearby(it)) }
+            }
         }
     }
 

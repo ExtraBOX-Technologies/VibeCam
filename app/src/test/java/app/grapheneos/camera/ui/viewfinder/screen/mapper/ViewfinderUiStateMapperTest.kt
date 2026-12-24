@@ -22,6 +22,7 @@ import app.grapheneos.camera.ui.viewfinder.screen.model.ui.CaptureResultUiModel
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CompletableDeferred
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -585,7 +586,7 @@ class ViewfinderUiStateMapperTest {
 
     @Test
     fun nearbyShare_isOfferedFromTheFirstShutterPress() {
-        val taking = ViewfinderCaptureState(unsavedPictures = 1)
+        val taking = ViewfinderCaptureState(pendingPictures = listOf(CompletableDeferred()))
         val saving = ViewfinderCaptureState(isSavingPicture = true)
 
         assertFalse(map().nearbyShareVisible)
