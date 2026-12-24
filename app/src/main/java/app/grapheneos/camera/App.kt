@@ -1,14 +1,18 @@
 package app.grapheneos.camera
 
 import android.app.Application
+import app.grapheneos.camera.data.settings.repository.SettingsRepository
 import app.grapheneos.camera.di.core.ApplicationScope
 import app.grapheneos.camera.di.core.DefaultDispatcher
+import app.grapheneos.camera.di.core.DurablePreferences
+import app.grapheneos.camera.di.core.IoDispatcher
 import app.grapheneos.camera.di.preferences.SecureSessionPreferences
 import app.grapheneos.camera.domain.capture.usecase.DeleteStalePendingRecordings
 import app.grapheneos.camera.domain.gallery.usecase.FinishInterruptedDeletions
 import com.google.android.material.color.DynamicColors
 import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject
+import javax.inject.Provider
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -33,6 +37,14 @@ class App : Application() {
     @DefaultDispatcher
     internal lateinit var defaultDispatcher: CoroutineDispatcher
 
+    @Inject
+    @IoDispatcher
+    internal lateinit var ioDispatcher: CoroutineDispatcher
+
+    @Inject
+    @DurablePreferences
+    internal lateinit var ownerSettings: Provider<SettingsRepository>
+
     private val activityLifeCycleHelper by lazy {
         ActivityLifeCycleHelper(
             onSecureActivityCreated = {
@@ -46,6 +58,8 @@ class App : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        // The first camera bind needs the actual settings, including any legacy migration.
+        applicationScope.launch(ioDispatcher) { ownerSettings.get() }
         registerActivityLifecycleCallbacks(activityLifeCycleHelper)
         DynamicColors.applyToActivitiesIfAvailable(this)
 

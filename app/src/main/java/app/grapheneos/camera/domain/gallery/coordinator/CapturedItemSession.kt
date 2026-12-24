@@ -8,7 +8,6 @@ import app.grapheneos.camera.domain.gallery.mapper.VisibleCaptureMapper
 import java.io.IOException
 import javax.inject.Inject
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
 
 interface CapturedItemSession {
 
@@ -28,14 +27,12 @@ internal class CapturedItemSessionImpl @Inject constructor(
     private val entryPoint: CameraEntryPoint,
 ) : CapturedItemSession {
 
-    override var lastCapturedItem: CapturedItem? = runBlocking { restoredCapture() }
+    override var lastCapturedItem: CapturedItem? = null
         private set
 
-    private suspend fun restoredCapture(): CapturedItem? {
-        if (entryPoint.isSecureSession) {
-            return null
-        }
+    private var hasRecordedCapture = false
 
+    private suspend fun restoredCapture(): CapturedItem? {
         val stored = try {
             capturedItemRepository.lastCapturedItem.first()
         } catch (e: IOException) {
@@ -54,12 +51,15 @@ internal class CapturedItemSessionImpl @Inject constructor(
         // A failed migration leaves the legacy keys for the next launch to retry.
         try {
             capturedItemRepository.migrateStoredCaptures()?.let {
-                capturedItemRepository.saveLastCapturedItem(it)
+                if (!hasRecordedCapture) capturedItemRepository.saveLastCapturedItem(it)
             }
             capturedItemRepository.releaseUntrackedSafTrees()
         } catch (e: IOException) {
             Log.e(TAG, "unable to migrate the stored captures", e)
         }
+
+        val restored = restoredCapture()
+        if (!hasRecordedCapture) lastCapturedItem = restored
     }
 
     override suspend fun trackLastCapturedItem() {
@@ -67,12 +67,22 @@ internal class CapturedItemSessionImpl @Inject constructor(
             return
         }
 
-        capturedItemRepository.lastCapturedItem.collect { item ->
-            lastCapturedItem = visibleCaptureMapper.map(item)
+        // A new shot can finish before DataStore publishes its first (older) value.
+        var isFirst = true
+        try {
+            capturedItemRepository.lastCapturedItem.collect { item ->
+                if (!isFirst || !hasRecordedCapture) {
+                    lastCapturedItem = visibleCaptureMapper.map(item)
+                }
+                isFirst = false
+            }
+        } catch (e: IOException) {
+            Log.e(TAG, "unable to follow the last captured item", e)
         }
     }
 
     override fun recordCapturedItem(item: CapturedItem) {
+        hasRecordedCapture = true
         lastCapturedItem = visibleCaptureMapper.map(item)
     }
 
