@@ -7,8 +7,11 @@ import androidx.camera.core.ImageCaptureException
 import androidx.camera.core.ImageProxy
 import androidx.camera.core.takePicture
 import app.grapheneos.camera.data.camera.session.CameraSession
+import app.grapheneos.camera.di.core.DefaultDispatcher
 import app.grapheneos.camera.domain.capture.model.CapturePreviewResult
 import javax.inject.Inject
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.withContext
 
 interface CapturePreviewImage {
     suspend operator fun invoke(): CapturePreviewResult
@@ -16,13 +19,16 @@ interface CapturePreviewImage {
 
 internal class CapturePreviewImageImpl @Inject constructor(
     private val cameraSession: CameraSession,
+    @DefaultDispatcher private val defaultDispatcher: CoroutineDispatcher,
 ) : CapturePreviewImage {
 
     override suspend fun invoke(): CapturePreviewResult {
         val imageCapture = cameraSession.imageCapture ?: return CapturePreviewResult.Unavailable
 
         return try {
-            val bitmap = imageCapture.takePicture().use(::rotated)
+            val bitmap = imageCapture.takePicture().use { image ->
+                withContext(defaultDispatcher) { rotated(image) }
+            }
             CapturePreviewResult.Captured(bitmap = bitmap)
         } catch (exception: ImageCaptureException) {
             Log.e(TAG, "unable to capture a picture to hand back", exception)

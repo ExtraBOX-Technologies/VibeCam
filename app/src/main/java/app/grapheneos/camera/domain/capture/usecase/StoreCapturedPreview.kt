@@ -3,8 +3,11 @@ package app.grapheneos.camera.domain.capture.usecase
 import android.graphics.Bitmap
 import android.net.Uri
 import app.grapheneos.camera.data.media.repository.CaptureOutputRepository
+import app.grapheneos.camera.di.core.DefaultDispatcher
 import java.io.ByteArrayOutputStream
 import javax.inject.Inject
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.withContext
 
 interface StoreCapturedPreview {
     suspend operator fun invoke(uri: Uri, bitmap: Bitmap): Boolean
@@ -12,19 +15,22 @@ interface StoreCapturedPreview {
 
 internal class StoreCapturedPreviewImpl @Inject constructor(
     private val captureOutputRepository: CaptureOutputRepository,
+    @DefaultDispatcher private val defaultDispatcher: CoroutineDispatcher,
 ) : StoreCapturedPreview {
 
     override suspend fun invoke(
         uri: Uri,
         bitmap: Bitmap,
     ): Boolean {
-        val bytes = ByteArrayOutputStream()
-        val isEncoded = bitmap.compress(compressFormat(uri), FULL_QUALITY, bytes)
+        return withContext(defaultDispatcher) {
+            val bytes = ByteArrayOutputStream()
+            val isEncoded = bitmap.compress(compressFormat(uri), FULL_QUALITY, bytes)
 
-        return isEncoded && captureOutputRepository.write(
-            uri,
-            bytes.toByteArray(),
-        ).isSuccess
+            isEncoded && captureOutputRepository.write(
+                uri = uri,
+                bytes = bytes.toByteArray(),
+            ).isSuccess
+        }
     }
 
     private fun compressFormat(uri: Uri): Bitmap.CompressFormat {

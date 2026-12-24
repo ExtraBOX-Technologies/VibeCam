@@ -9,6 +9,8 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import java.io.IOException
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -27,7 +29,11 @@ class StoreCapturedPreviewTest {
         every { compress(any(), any(), any()) } returns true
     }
 
-    private val storeCapturedPreview = StoreCapturedPreviewImpl(repository)
+    private val TestScope.storeCapturedPreview: StoreCapturedPreview
+        get() = StoreCapturedPreviewImpl(
+            captureOutputRepository = repository,
+            defaultDispatcher = StandardTestDispatcher(testScheduler),
+        )
 
     @Test
     fun invoke_intoAPngFile_writesPng() {
