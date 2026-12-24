@@ -29,6 +29,7 @@ class ViewfinderGestureHandlerTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val view = View(context)
     private val onAction = mockk<(ViewfinderAction) -> Unit>(relaxed = true)
+    private val onModeSwipeStarted = mockk<() -> Unit>(relaxed = true)
     private val onPressed = mockk<(Float, Float) -> Unit>(relaxed = true)
     private val onTapped = mockk<() -> Unit>(relaxed = true)
     private val onLongPressed = mockk<() -> Unit>(relaxed = true)
@@ -42,6 +43,7 @@ class ViewfinderGestureHandlerTest {
     private val handler = ViewfinderGestureHandler(
         context = context,
         onAction = onAction,
+        onModeSwipeStarted = onModeSwipeStarted,
         previewFocus = PreviewFocusCallbacks(
             onPressed = onPressed,
             onTapped = onTapped,
@@ -61,6 +63,24 @@ class ViewfinderGestureHandlerTest {
         ),
     )
     private val downTime = SystemClock.uptimeMillis()
+
+    @Test
+    fun aFocusTap_doesNotPrefetchAModeTransition() {
+        touch(MotionEvent.ACTION_DOWN)
+        touch(MotionEvent.ACTION_UP)
+
+        verify(exactly = 0) { onModeSwipeStarted() }
+    }
+
+    @Test
+    fun aHorizontalDrag_prefetchesOnlyOnce() {
+        touch(MotionEvent.ACTION_DOWN)
+        touch(action = MotionEvent.ACTION_MOVE, x = 200f)
+        touch(action = MotionEvent.ACTION_MOVE, x = 300f)
+        touch(action = MotionEvent.ACTION_UP, x = 300f)
+
+        verify(exactly = 1) { onModeSwipeStarted() }
+    }
 
     @Test
     fun touchingThePreview_reportsThePressAndConfirmsTheTapOnRelease() {

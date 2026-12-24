@@ -173,7 +173,11 @@ internal class ViewfinderRecordingDelegateImpl @Inject constructor(
             is RecordedVideoEvent.OutputUnavailable -> onOutputUnavailable()
             is RecordedVideoEvent.Abandoned -> markStopped()
             is RecordedVideoEvent.Started -> onRecordingStarted()
-            is RecordedVideoEvent.Progressed -> update { it.copy(duration = event.duration) }
+            is RecordedVideoEvent.Progressed -> {
+                if (event.duration.inWholeSeconds != state.recording.duration.inWholeSeconds) {
+                    update { it.copy(duration = event.duration) }
+                }
+            }
             is RecordedVideoEvent.Finished -> onRecordingFinished(event.outcome)
             is RecordedVideoEvent.Saved -> onRecordingSaved(event)
 

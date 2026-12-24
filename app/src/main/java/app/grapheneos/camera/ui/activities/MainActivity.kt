@@ -163,6 +163,9 @@ open class MainActivity : AppCompatActivity() {
         ViewfinderGestureHandler(
             context = this,
             onAction = viewfinder::onAction,
+            onModeSwipeStarted = {
+                if (viewfinder.uiState.value.modeTabs.visible) previewFrames.prefetch()
+            },
             previewFocus = PreviewFocusCallbacks(
                 onPressed = { x, y ->
                     previewOverlays.onAction(
@@ -302,17 +305,6 @@ open class MainActivity : AppCompatActivity() {
     private lateinit var renderer: ViewfinderViewRenderer
 
     private lateinit var snackBar: Snackbar
-
-    // Not from the strip's own touch listener: a tab view takes the DOWN, so the strip is only
-    // handed a gesture once the scroll view has taken it back off the tab -- by which point a
-    // switch started by a plain tap has already happened. The freshness window keeps a touch that
-    // switches nothing from costing more than one copy every couple of seconds.
-    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
-        if (ev.actionMasked == MotionEvent.ACTION_DOWN) {
-            previewFrames.prefetch()
-        }
-        return super.dispatchTouchEvent(ev)
-    }
 
     override fun onUserInteraction() {
         super.onUserInteraction()
@@ -507,6 +499,8 @@ open class MainActivity : AppCompatActivity() {
 
         previewView.scaleType = PreviewView.ScaleType.FIT_START
 
+        // A child tab can consume the whole tap before the strip's touch listener sees it.
+        tabLayout.onTouchDown = { previewFrames.prefetch() }
         tabLayout.setOnTouchListener { _, motionEvent ->
             when (motionEvent.action) {
                 MotionEvent.ACTION_MOVE -> {
@@ -544,6 +538,10 @@ open class MainActivity : AppCompatActivity() {
         flipCameraCircle.setOnTouchListener { _, event ->
             when (event?.action) {
                 MotionEvent.ACTION_DOWN -> {
+                    val state = viewfinder.uiState.value
+                    if (!state.recording.isActive && !state.qr.overlayVisible) {
+                        previewFrames.prefetch()
+                    }
                     if (tapDownTimestamp == 0L) {
                         tapDownTimestamp = System.currentTimeMillis()
                         flipCameraCircle.animate().scaleXBy(0.05f).setDuration(300).start()

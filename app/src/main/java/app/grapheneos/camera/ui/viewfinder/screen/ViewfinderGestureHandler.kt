@@ -16,6 +16,7 @@ import kotlin.math.hypot
 internal class ViewfinderGestureHandler(
     context: Context,
     private val onAction: (ViewfinderAction) -> Unit,
+    private val onModeSwipeStarted: () -> Unit,
     private val previewFocus: PreviewFocusCallbacks,
     private val previewZoom: PreviewZoomCallbacks,
     private val settingsPanelDrag: SettingsPanelDragCallbacks,
@@ -117,6 +118,9 @@ internal class ViewfinderGestureHandler(
         distanceX: Float,
         distanceY: Float,
     ): Boolean {
+        if (pendingTap == PendingTap.WITH_FOCUS && abs(distanceX) > abs(distanceY)) {
+            onModeSwipeStarted()
+        }
         cancelTap()
 
         return false

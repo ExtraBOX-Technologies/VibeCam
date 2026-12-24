@@ -23,6 +23,7 @@ import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
 import io.mockk.verifyOrder
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -46,6 +47,20 @@ class ViewfinderRecordingDelegateTest {
     private val recorderEvents = MutableSharedFlow<RecordedVideoEvent>()
 
     private val stateHolder = viewfinderStateHolder(mode = CameraMode.VIDEO)
+
+    @Test
+    fun progressWithinTheDisplayedSecond_keepsTheRecordingState() {
+        runTest {
+            createDelegate()
+            recorderEvents.emit(RecordedVideoEvent.Started)
+            recorderEvents.emit(RecordedVideoEvent.Progressed(duration = 5.seconds))
+            val previous = recording()
+            recorderEvents.emit(RecordedVideoEvent.Progressed(duration = 5999.milliseconds))
+            assertTrue(previous === recording())
+            recorderEvents.emit(RecordedVideoEvent.Progressed(duration = 6.seconds))
+            assertEquals(6.seconds, recording().duration)
+        }
+    }
 
     @Test
     fun aPauseBeforeTheRecordingStarts_survivesTheStart() {

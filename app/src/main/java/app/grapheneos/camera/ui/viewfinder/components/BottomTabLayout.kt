@@ -22,6 +22,8 @@ class BottomTabLayout @JvmOverloads constructor(
     // Scroll position that centers each tab, indexed by tab position.
     private val tabCenters: ArrayList<Int> = arrayListOf()
 
+    internal var onTouchDown: (() -> Unit)? = null
+
     private var suppressScroll = false
 
     private var onSettled: Runnable? = null
@@ -74,6 +76,7 @@ class BottomTabLayout @JvmOverloads constructor(
 
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
         if (ev.actionMasked == MotionEvent.ACTION_DOWN) {
+            onTouchDown?.invoke()
             pauseSettle()
         }
 
