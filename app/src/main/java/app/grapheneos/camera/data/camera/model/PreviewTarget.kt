@@ -8,4 +8,9 @@ class PreviewTarget(
     val lifecycleOwner: LifecycleOwner,
     val surfaceProvider: Preview.SurfaceProvider,
     val meteringPointFactory: MeteringPointFactory,
+    val lightMeter: PreviewLightMeter? = null,
 )
+
+fun interface PreviewLightMeter {
+    suspend fun measure(x: Float, y: Float): TapLight?
+}

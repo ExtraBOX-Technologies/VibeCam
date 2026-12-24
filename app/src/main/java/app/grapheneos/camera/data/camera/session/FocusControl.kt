@@ -3,7 +3,6 @@ package app.grapheneos.camera.data.camera.session
 import androidx.camera.core.CameraControl
 import androidx.camera.core.FocusMeteringAction
 import androidx.camera.core.FocusMeteringResult
-import androidx.camera.core.MeteringPoint
 import androidx.camera.core.MeteringPointFactory
 import app.grapheneos.camera.data.camera.model.CameraFocusEvent
 import app.grapheneos.camera.data.camera.model.CameraFocusRequest
@@ -43,6 +42,7 @@ interface FocusControl {
 }
 
 internal class FocusControlImpl @Inject constructor(
+    private val exposureControl: ExposureControl,
     @CameraSessionScope private val scope: CoroutineScope,
     @MainImmediateDispatcher private val mainDispatcher: CoroutineDispatcher,
 ) : FocusControl {
@@ -56,6 +56,7 @@ internal class FocusControlImpl @Inject constructor(
     private var attachment: Attachment? = null
     private var activeRequest: ActiveRequest? = null
     private var autoCancelJob: Job? = null
+    private var meteringJob: Job? = null
 
     override fun attach(
         control: CameraControl,
@@ -84,7 +85,7 @@ internal class FocusControlImpl @Inject constructor(
 
         val active = ActiveRequest(
             id = request.id,
-            point = attached.meteringPointFactory.createPoint(request.x, request.y),
+            action = focusAction(factory = attached.meteringPointFactory, request = request),
             isLocked = request.isLocked,
         )
         activeRequest = active
@@ -94,6 +95,11 @@ internal class FocusControlImpl @Inject constructor(
             else -> scheduleAutoCancel(request.autoCancelAfter)
         }
         submit(active)
+        if (activeRequest === active) {
+            meteringJob = scope.launch(mainDispatcher) {
+                exposureControl.meterAt(x = request.x, y = request.y)
+            }
+        }
     }
 
     override fun lock() {
@@ -118,6 +124,9 @@ internal class FocusControlImpl @Inject constructor(
         val request = activeRequest ?: return
 
         activeRequest = null
+        meteringJob?.cancel()
+        meteringJob = null
+        exposureControl.clearMetering()
         emit(CameraFocusEvent.Cancelled(requestId = request.id))
     }
 
@@ -138,7 +147,7 @@ internal class FocusControlImpl @Inject constructor(
     private fun submit(request: ActiveRequest) {
         val control = attachment?.control ?: return
 
-        val result = control.startFocusAndMetering(fixedFocusAction(request.point))
+        val result = control.startFocusAndMetering(request.action)
         val deliverResult = { onResult(request = request, result = result) }
 
         result.addListener(deliverResult, mainExecutor)
@@ -161,8 +170,16 @@ internal class FocusControlImpl @Inject constructor(
         _events.tryEmit(event)
     }
 
-    private fun fixedFocusAction(point: MeteringPoint): FocusMeteringAction {
-        return FocusMeteringAction.Builder(point).disableAutoCancel().build()
+    private fun focusAction(
+        factory: MeteringPointFactory,
+        request: CameraFocusRequest,
+    ): FocusMeteringAction {
+        val point = factory.createPoint(request.x, request.y)
+        val exposure = factory.createPoint(request.x, request.y, EXPOSURE_REGION_SIZE)
+        return FocusMeteringAction.Builder(
+            point,
+            FocusMeteringAction.FLAG_AF or FocusMeteringAction.FLAG_AWB,
+        ).addPoint(exposure, FocusMeteringAction.FLAG_AE).disableAutoCancel().build()
     }
 
     private fun outcomeOf(result: ListenableFuture<FocusMeteringResult>): FocusOutcome {
@@ -194,7 +211,11 @@ internal class FocusControlImpl @Inject constructor(
 
     private data class ActiveRequest(
         val id: Long,
-        val point: MeteringPoint,
+        val action: FocusMeteringAction,
         val isLocked: Boolean,
     )
+
+    private companion object {
+        const val EXPOSURE_REGION_SIZE = 0.08f
+    }
 }

@@ -5,10 +5,15 @@ data class CameraExposure(
     val compensationRange: IntRange,
     val compensationStep: Float,
     val isCompensationSupported: Boolean,
+    val isTemporary: Boolean = false,
 ) {
 
     fun isCompensated(): Boolean {
         return compensationIndex != 0
+    }
+
+    fun isManual(): Boolean {
+        return isCompensated() && !isTemporary
     }
 
     fun isAdjustable(): Boolean {

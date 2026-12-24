@@ -1,6 +1,7 @@
 package app.grapheneos.camera.ui.viewfinder.screen
 
 import android.graphics.Bitmap
+import android.graphics.Matrix
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.Looper
@@ -10,8 +11,12 @@ import android.view.PixelCopy
 import android.view.SurfaceView
 import androidx.camera.view.PreviewView
 import androidx.core.graphics.createBitmap
+import app.grapheneos.camera.data.camera.model.PreviewLightMeter
+import app.grapheneos.camera.data.camera.model.TapLight
+import kotlin.coroutines.resume
+import kotlinx.coroutines.suspendCancellableCoroutine
 
-interface PreviewFrameHolder {
+interface PreviewFrameHolder : PreviewLightMeter {
 
     val lastFrame: Bitmap?
 
@@ -57,6 +62,50 @@ internal class PreviewFrameHolderImpl(
     @Volatile
     override var lastFrame: Bitmap? = null
         private set
+
+    override suspend fun measure(x: Float, y: Float): TapLight? {
+        val surface = copyableSurfaceView() ?: return null
+        val inverse = Matrix()
+        val point = floatArrayOf(x - surface.left, y - surface.top)
+        val invertible = surface.matrix.invert(inverse)
+        inverse.mapPoints(point)
+        val column = point[0] / surface.width
+        val row = point[1] / surface.height
+        return when {
+            invertible && column in 0f..1f && row in 0f..1f ->
+                readLight(surface = surface, x = column, y = row)
+            else -> null
+        }
+    }
+
+    private suspend fun readLight(surface: SurfaceView, x: Float, y: Float): TapLight? {
+        return suspendCancellableCoroutine { continuation ->
+            val size = TapLight.SAMPLE_SIZE
+            val sample = createBitmap(width = size, height = size)
+            val listener = PixelCopy.OnPixelCopyFinishedListener { status ->
+                val result = try {
+                    when {
+                        status == PixelCopy.SUCCESS && continuation.isActive -> {
+                            val pixels = IntArray(size * size)
+                            sample.getPixels(pixels, 0, size, 0, 0, size, size)
+                            TapLight.measure(pixels = pixels, x = x, y = y)
+                        }
+                        else -> null
+                    }
+                } finally {
+                    // PixelCopy owns the destination until completion, even after a new tap.
+                    sample.recycle()
+                }
+                continuation.resume(result)
+            }
+            try {
+                PixelCopy.request(surface, sample, listener, Handler(frameCopyLooper()))
+            } catch (_: IllegalArgumentException) {
+                sample.recycle()
+                continuation.resume(null)
+            }
+        }
+    }
 
     override fun holdCurrentFrame() {
         synchronized(lock) {

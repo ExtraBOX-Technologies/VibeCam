@@ -41,6 +41,7 @@ import app.grapheneos.camera.data.camera.model.VideoFeatureGroup
 import app.grapheneos.camera.data.camera.repository.CameraProviderSource
 import app.grapheneos.camera.data.camera.repository.ExtensionAvailabilityRepository
 import app.grapheneos.camera.data.camera.session.ZoomControl.Restoration
+import app.grapheneos.camera.data.core.model.CameraMode
 import app.grapheneos.camera.data.core.model.DeviceOrientation
 import app.grapheneos.camera.data.core.model.ExtensionMode
 import app.grapheneos.camera.data.core.model.FlashMode
@@ -781,7 +782,12 @@ internal class CameraSessionImpl @Inject constructor(
             lensFacing = lensFacing,
             restoration = zoomRestoration,
         )
-        exposureControl.attach(attachedCamera)
+        exposureControl.attach(
+            camera = attachedCamera,
+            lightMeter = target.lightMeter.takeIf {
+                boundCamera.mode == CameraMode.CAMERA && boundCamera.lensFacing == LensFacing.BACK
+            },
+        )
         sceneLightControl.attach(
             control = attachedCamera.cameraControl,
             cameraInfo = attachedCamera.cameraInfo,

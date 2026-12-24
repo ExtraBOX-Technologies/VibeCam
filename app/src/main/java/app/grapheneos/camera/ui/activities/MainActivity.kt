@@ -435,6 +435,7 @@ open class MainActivity : AppCompatActivity() {
                         lifecycleOwner = this,
                         surfaceProvider = previewView.surfaceProvider,
                         meteringPointFactory = previewView.meteringPointFactory,
+                        lightMeter = previewFrames,
                     ),
                     previewFrames = previewFrames,
                     thumbnailSize = ThumbnailSize(

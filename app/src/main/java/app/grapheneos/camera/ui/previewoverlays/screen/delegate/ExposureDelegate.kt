@@ -121,7 +121,7 @@ internal class ExposureDelegateImpl @Inject constructor(
                 else -> updateExposure { exposure ->
                     exposure.copy(
                         value = value,
-                        isAdjusted = exposure.isAdjusted || value.isCompensated(),
+                        isAdjusted = exposure.isAdjusted || value.isManual(),
                     )
                 }
             }
@@ -162,7 +162,7 @@ internal class ExposureDelegateImpl @Inject constructor(
                 exposure = state.exposure.copy(
                     value = value,
                     isPressed = false,
-                    isAdjusted = state.exposure.isAdjusted || value.isCompensated(),
+                    isAdjusted = state.exposure.isAdjusted || value.isManual(),
                     interactionId = state.exposure.interactionId + 1,
                 ),
             )

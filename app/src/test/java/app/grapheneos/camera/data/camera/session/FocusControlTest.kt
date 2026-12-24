@@ -7,6 +7,7 @@ import androidx.camera.core.MeteringPointFactory
 import app.grapheneos.camera.data.camera.model.CameraFocusEvent
 import app.grapheneos.camera.data.camera.model.CameraFocusRequest
 import com.google.common.util.concurrent.ListenableFuture
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
@@ -46,7 +47,9 @@ class FocusControlTest {
         every { startFocusAndMetering(capture(action)) } returns result
         every { cancelFocusAndMetering() } returns mockk(relaxed = true)
     }
+    private val exposureControl = mockk<ExposureControl>(relaxed = true)
     private val meteringPointFactory = mockk<MeteringPointFactory> {
+        every { createPoint(any(), any(), any()) } returns mockk(relaxed = true)
         every { createPoint(any(), any()) } returns mockk(relaxed = true)
     }
     private val events = mutableListOf<CameraFocusEvent>()
@@ -58,8 +61,31 @@ class FocusControlTest {
             focus(createFocusControl())
 
             verify(exactly = 1) { meteringPointFactory.createPoint(10f, 20f) }
+            verify(exactly = 1) { meteringPointFactory.createPoint(10f, 20f, 0.08f) }
+            coVerify(exactly = 1) { exposureControl.meterAt(x = 10f, y = 20f) }
+            assertEquals(1, action.captured.meteringPointsAf.size)
+            assertEquals(1, action.captured.meteringPointsAe.size)
+            assertEquals(1, action.captured.meteringPointsAwb.size)
             assertFalse(action.captured.isAutoCancelEnabled)
             assertEquals(listOf(CameraFocusEvent.Started(requestId = 1)), events)
+        }
+    }
+
+    @Test
+    fun tapExposure_lastsUntilTheFocusTimeoutOrCancellation() {
+        runTest {
+            val control = createFocusControl()
+            focus(control)
+            advanceTimeBy(5.seconds)
+            runCurrent()
+            verify(exactly = 1) { exposureControl.clearMetering() }
+
+            focus(control)
+            control.lock()
+            advanceTimeBy(8.seconds)
+            verify(exactly = 1) { exposureControl.clearMetering() }
+            control.cancel()
+            verify(exactly = 2) { exposureControl.clearMetering() }
         }
     }
 
@@ -257,6 +283,7 @@ class FocusControlTest {
     private fun TestScope.createFocusControl(): FocusControl {
         val dispatcher = UnconfinedTestDispatcher(testScheduler)
         val focusControl = FocusControlImpl(
+            exposureControl = exposureControl,
             mainDispatcher = dispatcher,
             scope = backgroundScope,
         )

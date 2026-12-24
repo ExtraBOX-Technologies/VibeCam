@@ -142,7 +142,7 @@ internal class PreviewOverlaysUiStateMapperImpl @Inject constructor(
             range = range.first * step..range.last * step,
             steps = range.last - range.first - 1,
             majorTickInterval = (1f / step).roundToInt().coerceAtLeast(1),
-            isResetVisible = state.exposure.isAdjusted,
+            isResetVisible = state.exposure.isAdjusted || exposure.isTemporary,
         )
     }
 

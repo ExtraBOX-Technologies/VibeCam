@@ -5,12 +5,16 @@ import androidx.camera.core.CameraControl
 import androidx.camera.core.ExposureState
 import app.grapheneos.camera.data.camera.mapper.CameraXStateMapper
 import app.grapheneos.camera.data.camera.model.CameraExposure
+import app.grapheneos.camera.data.camera.model.PreviewLightMeter
+import app.grapheneos.camera.data.camera.model.TapLight
 import app.grapheneos.camera.testutil.MainDispatcherRule
 import com.google.common.util.concurrent.SettableFuture
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -164,6 +168,67 @@ class ExposureControlTest {
 
             assertEquals(EXPOSURE.copy(compensationIndex = 3), queuedControl.exposure.value)
         }
+    }
+
+    @Test
+    fun darkTap_raisesExposureUntilFocusIsCleared() {
+        runTest {
+            val normal = EXPOSURE.copy(compensationIndex = 0)
+            every { cameraXStateMapper.map(exposureState) } returns normal
+            every { cameraControl.setExposureCompensationIndex(0) } returns secondResult
+            exposureControl.attach(camera = camera, lightMeter = windowMeter())
+
+            exposureControl.meterAt(x = 0.5f, y = 0.5f)
+            firstResult.set(3)
+            assertEquals(
+                normal.copy(compensationIndex = 3, isTemporary = true),
+                exposureControl.exposure.value,
+            )
+
+            exposureControl.clearMetering()
+            secondResult.set(0)
+            assertEquals(normal, exposureControl.exposure.value)
+        }
+    }
+
+    @Test
+    fun manualSliderWinsDuringAndAfterMetering() {
+        runTest {
+            every { cameraXStateMapper.map(exposureState) } returns EXPOSURE.copy(
+                compensationIndex = 0,
+            )
+            val reading = CompletableDeferred<TapLight?>()
+            val started = CompletableDeferred<Unit>()
+            val meter = PreviewLightMeter { _, _ ->
+                started.complete(Unit)
+                reading.await()
+            }
+            exposureControl.attach(camera = camera, lightMeter = meter)
+            val job = launch(mainDispatcherRule.testDispatcher) {
+                exposureControl.meterAt(x = 0.5f, y = 0.5f)
+            }
+            started.await()
+            exposureControl.setCompensationIndex(6)
+            secondResult.set(6)
+            reading.complete(windowMeter().measure(x = 0.5f, y = 0.5f))
+            job.join()
+
+            exposureControl.clearMetering()
+            exposureControl.meterAt(x = 0.5f, y = 0.5f)
+            assertEquals(EXPOSURE.copy(compensationIndex = 6), exposureControl.exposure.value)
+            verify(exactly = 1) { cameraControl.setExposureCompensationIndex(any()) }
+        }
+    }
+
+    private fun windowMeter(): PreviewLightMeter {
+        val size = TapLight.SAMPLE_SIZE
+        val pixels = IntArray(size * size) { index ->
+            when {
+                index < size * size / 4 -> 0xffffff
+                else -> 0x5a5a5a
+            }
+        }
+        return PreviewLightMeter { x, y -> TapLight.measure(pixels = pixels, x = x, y = y) }
     }
 
     private companion object {
