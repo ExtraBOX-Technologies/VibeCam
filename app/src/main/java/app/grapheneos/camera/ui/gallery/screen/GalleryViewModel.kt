@@ -259,7 +259,9 @@ internal class GalleryViewModel @Inject constructor(
     }
 
     private fun selectPage(page: Int) {
-        stateHolder.update { it.copy(currentIndex = page) }
+        stateHolder.update {
+            it.copy(currentIndex = page, dialog = it.dialogFor(it.items.getOrNull(page)))
+        }
         state.currentItem()?.let { saveViewedItem(arguments, it) }
     }
 

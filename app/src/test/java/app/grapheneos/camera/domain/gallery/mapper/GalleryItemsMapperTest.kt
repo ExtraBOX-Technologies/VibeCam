@@ -51,6 +51,21 @@ class GalleryItemsMapperTest {
     }
 
     @Test
+    fun capturesWithTheSameTimestamp_staySeparateInASecureSession() {
+        val other = newerImage.copy(uri = Uri.parse("content://photos/different/222"))
+        val sameTimeVideo = newerImage.copy(type = CapturedItemType.VIDEO)
+        val items = listOf(other, sameTimeVideo, newerImage, newerImage.copy()).distinct()
+
+        assertEquals(3, items.size)
+        val visible = mapper.map(
+            items = items,
+            videoOnly = false,
+            sessionItems = listOf(newerImage),
+        )
+        assertEquals(listOf(newerImage), visible)
+    }
+
+    @Test
     fun map_withNoSessionItems_showsNothing() {
         val items = mapper.map(
             items = listOf(olderImage, video, newerImage),

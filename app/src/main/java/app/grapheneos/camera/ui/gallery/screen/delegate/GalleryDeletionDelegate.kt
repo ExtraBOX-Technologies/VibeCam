@@ -53,8 +53,9 @@ internal class GalleryDeletionDelegateImpl @Inject constructor(
     }
 
     override suspend fun delete() {
+        val item = stateHolder.state.value.currentItem() ?: return
         operations.withLock {
-            val item = stateHolder.state.value.currentItem() ?: return
+            if (stateHolder.state.value.currentItem() != item) return@withLock
             val trashedItem = GalleryTrashedItem(
                 item = item,
                 index = stateHolder.state.value.currentIndex,
@@ -64,7 +65,10 @@ internal class GalleryDeletionDelegateImpl @Inject constructor(
                 CapturedItemTrashing.Trashed -> showTrashed(trashedItem)
 
                 CapturedItemTrashing.NotTrashable -> stateHolder.update {
-                    it.copy(dialog = Dialog.DeleteConfirmation)
+                    when (it.currentItem()) {
+                        item -> it.copy(dialog = Dialog.DeleteConfirmation(item))
+                        else -> it
+                    }
                 }
 
                 CapturedItemTrashing.Failed -> stateHolder.send(Effect.DeletionFailed)
@@ -74,9 +78,10 @@ internal class GalleryDeletionDelegateImpl @Inject constructor(
 
     override suspend fun confirm() {
         operations.withLock {
-            val item = stateHolder.state.value.currentItem() ?: return
-
+            val state = stateHolder.state.value
+            val item = (state.dialog as? Dialog.DeleteConfirmation)?.item ?: return
             stateHolder.update { it.copy(dialog = null) }
+            if (item != state.currentItem()) return
 
             when (deleteCapturedItem(item)) {
                 CapturedItemDeletion.Deleted -> {
@@ -126,10 +131,17 @@ internal class GalleryDeletionDelegateImpl @Inject constructor(
 
     private fun insert(trashedItem: GalleryTrashedItem) {
         stateHolder.update {
-            val index = trashedItem.index.coerceAtMost(it.items.size)
+            val existingIndex = it.items.indexOf(trashedItem.item)
+            val index = existingIndex.takeIf { position -> position >= 0 }
+                ?: trashedItem.index.coerceAtMost(it.items.size)
+            val items = when {
+                existingIndex >= 0 -> it.items
+                else -> it.items.toMutableList().apply { add(index, trashedItem.item) }
+            }
 
             it.copy(
-                items = it.items.take(index) + trashedItem.item + it.items.drop(index),
+                items = items,
+                dialog = it.dialogFor(trashedItem.item),
                 currentIndex = index,
                 settledIndex = index,
                 isZoomed = false,

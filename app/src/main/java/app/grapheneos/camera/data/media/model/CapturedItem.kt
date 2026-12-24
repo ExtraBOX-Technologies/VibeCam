@@ -5,7 +5,7 @@ import android.os.Parcelable
 import kotlinx.parcelize.Parcelize
 
 @Parcelize
-class CapturedItem(
+data class CapturedItem(
     val type: CapturedItemType,
     val dateString: String,
     val uri: Uri,
@@ -17,13 +17,5 @@ class CapturedItem(
 
     fun uiName(): String {
         return type.namePrefix + dateString
-    }
-
-    override fun hashCode(): Int {
-        return dateString.hashCode()
-    }
-
-    override fun equals(other: Any?): Boolean {
-        return other is CapturedItem && dateString == other.dateString
     }
 }

@@ -55,12 +55,11 @@ internal data class GalleryState(
     }
 
     fun withItems(items: List<CapturedItem>): GalleryState {
+        val selectedIndex = indexIn(items = items, index = currentIndex)
         return copy(
             items = items,
-            currentIndex = indexIn(
-                items = items,
-                index = currentIndex,
-            ),
+            currentIndex = selectedIndex,
+            dialog = dialogFor(items.getOrNull(selectedIndex)),
             settledIndex = settledIndex?.let { index ->
                 indexIn(
                     items = items,
@@ -68,6 +67,10 @@ internal data class GalleryState(
                 )
             },
         )
+    }
+
+    fun dialogFor(item: CapturedItem?): GalleryDialog? {
+        return dialog?.takeUnless { it is GalleryDialog.DeleteConfirmation && it.item != item }
     }
 
     private fun settledOrCurrentIndex(): Int {

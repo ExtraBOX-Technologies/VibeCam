@@ -313,7 +313,7 @@ class GalleryViewModelTest {
             val effects = effectsOf(viewModel)
 
             viewModel.onAction(DeletionAction.DeleteClicked)
-            assertEquals(Dialog.DeleteConfirmation, viewModel.uiState.value.dialog)
+            assertEquals(Dialog.DeleteConfirmation(NEWEST), viewModel.uiState.value.dialog)
             viewModel.onAction(DeletionAction.DeleteConfirmed)
 
             coVerify { deleteCapturedItem(NEWEST) }
