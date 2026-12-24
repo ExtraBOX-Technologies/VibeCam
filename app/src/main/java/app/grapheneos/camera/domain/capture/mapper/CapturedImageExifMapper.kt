@@ -20,11 +20,11 @@ internal class CapturedImageExifMapperImpl @Inject constructor() : CapturedImage
     override fun map(input: CapturedImageExif): ByteArray {
         val exif = Exif.createFromInputStream(ByteArrayInputStream(input.jpegBytes))
 
-        if (input.isCropped) {
-            val uncropped = Exif.createFromInputStream(
-                ByteArrayInputStream(input.uncroppedJpegBytes),
+        if (input.jpegBytes !== input.originalJpegBytes) {
+            val original = Exif.createFromInputStream(
+                ByteArrayInputStream(input.originalJpegBytes),
             )
-            uncropped.copyToCroppedImage(exif)
+            original.copyToCroppedImage(exif)
         }
 
         when {

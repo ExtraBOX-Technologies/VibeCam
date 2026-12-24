@@ -13,6 +13,7 @@ import app.grapheneos.camera.data.media.repository.CapturedItemRepository
 import app.grapheneos.camera.di.core.ApplicationScope
 import app.grapheneos.camera.di.core.MainImmediateDispatcher
 import app.grapheneos.camera.domain.capture.mapper.CapturedImageExifMapper
+import app.grapheneos.camera.domain.capture.mapper.PhotoToneMapper
 import app.grapheneos.camera.domain.capture.model.CaptureImageRequest
 import app.grapheneos.camera.domain.capture.model.CaptureMetadata
 import app.grapheneos.camera.domain.capture.model.CapturedImageEvent
@@ -54,6 +55,7 @@ internal class ImageSaver @AssistedInject constructor(
     @Assisted private val onEvent: (CapturedImageEvent) -> Unit,
     private val storeCapturedImage: StoreCapturedImage,
     private val exifMapper: CapturedImageExifMapper,
+    private val toneMapper: PhotoToneMapper,
     private val jpegExtractor: JpegExtractor,
     private val pipeline: CapturedImagePipeline,
     @ApplicationScope private val scope: CoroutineScope,
@@ -102,17 +104,7 @@ internal class ImageSaver @AssistedInject constructor(
 
     private suspend fun processAndStore(): ByteArray {
         val jpeg = requireNotNull(capturedJpeg)
-        val jpegBytes = when (jpeg.cropRect) {
-            null -> jpeg.jpegBytes
-
-            else -> try {
-                jpegExtractor.crop(jpeg, jpegQuality)
-            } catch (e: Exception) {
-                throw ImageSaverException(Place.IMAGE_CROPPING, e)
-            }
-        }
-
-        val processedJpegBytes = processExif(jpeg, jpegBytes)
+        val processedJpegBytes = prepareJpeg(jpeg)
 
         val startOfWriting = timestamp()
 
@@ -134,6 +126,39 @@ internal class ImageSaver @AssistedInject constructor(
         return processedJpegBytes
     }
 
+    private fun prepareJpeg(jpeg: CapturedJpeg): ByteArray {
+        if (request.allowToneAdjustment && !jpeg.isUltraHdr) {
+            try {
+                val adjusted = when (jpeg.cropRect) {
+                    null -> toneMapper.map(jpeg = jpeg.jpegBytes, quality = jpegQuality)
+                    else -> jpegExtractor.crop(
+                        jpeg = jpeg,
+                        jpegQuality = jpegQuality,
+                        transform = toneMapper.cropTransform(jpeg.jpegBytes),
+                    )
+                }
+                if (adjusted !== jpeg.jpegBytes) {
+                    return processExif(jpeg = jpeg, jpegBytes = adjusted)
+                }
+            } catch (_: Exception) {
+                // Retry from the untouched capture, including the normal EXIF privacy pass.
+            } catch (_: OutOfMemoryError) {
+                // The optional full-resolution bitmap can exceed the available headroom.
+            }
+        }
+
+        val bytes = when (jpeg.cropRect) {
+            null -> jpeg.jpegBytes
+
+            else -> try {
+                jpegExtractor.crop(jpeg = jpeg, jpegQuality = jpegQuality)
+            } catch (e: Exception) {
+                throw ImageSaverException(Place.IMAGE_CROPPING, e)
+            }
+        }
+        return processExif(jpeg = jpeg, jpegBytes = bytes)
+    }
+
     private fun processExif(
         jpeg: CapturedJpeg,
         jpegBytes: ByteArray,
@@ -144,8 +169,7 @@ internal class ImageSaver @AssistedInject constructor(
             exifMapper.map(
                 CapturedImageExif(
                     jpegBytes = jpegBytes,
-                    uncroppedJpegBytes = jpeg.jpegBytes,
-                    isCropped = jpeg.cropRect != null,
+                    originalJpegBytes = jpeg.jpegBytes,
                     orientationDegrees = jpeg.orientationDegrees,
                     shouldUseExifOrientation = jpeg.shouldUseExifOrientation,
                     metadata = metadata,

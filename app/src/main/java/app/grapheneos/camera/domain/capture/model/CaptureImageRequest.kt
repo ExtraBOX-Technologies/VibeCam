@@ -9,4 +9,5 @@ data class CaptureImageRequest(
     val removeExif: Boolean,
     @Px val targetThumbnailWidth: Int,
     @Px val targetThumbnailHeight: Int,
+    val allowToneAdjustment: Boolean = false,
 )

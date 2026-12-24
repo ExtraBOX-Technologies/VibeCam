@@ -10,6 +10,7 @@ import app.grapheneos.camera.data.media.repository.CapturedItemRepository
 import app.grapheneos.camera.domain.capture.coordinator.CapturedImagePipeline
 import app.grapheneos.camera.domain.capture.coordinator.ImageSaver
 import app.grapheneos.camera.domain.capture.mapper.CapturedImageExifMapperImpl
+import app.grapheneos.camera.domain.capture.mapper.PhotoToneMapperImpl
 import app.grapheneos.camera.domain.capture.model.CaptureImageRequest
 import app.grapheneos.camera.domain.capture.model.CaptureMetadata
 import app.grapheneos.camera.domain.capture.model.CapturedImageEvent
@@ -133,6 +134,7 @@ class TruncatedJpegRegressionTest {
                 removeExif = false,
                 targetThumbnailWidth = THUMBNAIL_SIZE,
                 targetThumbnailHeight = THUMBNAIL_SIZE,
+                allowToneAdjustment = true,
             ),
             metadata = CaptureMetadata(),
             jpegQuality = JPEG_QUALITY,
@@ -140,6 +142,7 @@ class TruncatedJpegRegressionTest {
             onEvent = onEvent,
             storeCapturedImage = storeCapturedImage,
             exifMapper = CapturedImageExifMapperImpl(),
+            toneMapper = PhotoToneMapperImpl(),
             jpegExtractor = jpegExtractor,
             pipeline = backgroundPipeline(scope),
             scope = scope,

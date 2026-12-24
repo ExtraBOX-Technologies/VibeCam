@@ -51,8 +51,14 @@ internal class CaptureImageImpl @Inject constructor(
             reversedHorizontal = reversedHorizontal,
             location = location(request, onEvent),
         )
+        val saveRequest = when {
+            request.allowToneAdjustment &&
+                cameraSession.camera?.cameraInfo?.exposureState?.exposureCompensationIndex != 0 ->
+                request.copy(allowToneAdjustment = false)
+            else -> request
+        }
         val imageSaver = imageSaverFactory.create(
-            request = request,
+            request = saveRequest,
             metadata = metadata,
             jpegQuality = imageCapture.jpegQuality,
             needsThumbnail = needsThumbnail,

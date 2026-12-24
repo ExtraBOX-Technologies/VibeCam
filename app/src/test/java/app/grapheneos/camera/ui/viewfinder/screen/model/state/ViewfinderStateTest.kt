@@ -3,6 +3,7 @@ package app.grapheneos.camera.ui.viewfinder.screen.model.state
 import android.net.Uri
 import app.grapheneos.camera.data.core.model.AspectRatio
 import app.grapheneos.camera.data.core.model.CameraMode
+import app.grapheneos.camera.data.core.model.CaptureMode
 import app.grapheneos.camera.data.core.model.FlashMode
 import app.grapheneos.camera.data.core.model.LensFacing
 import app.grapheneos.camera.data.permission.model.AppPermission
@@ -10,6 +11,7 @@ import app.grapheneos.camera.data.settings.model.CameraSettings
 import app.grapheneos.camera.data.settings.model.ModeSettings
 import com.google.zxing.BarcodeFormat
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CompletableDeferred
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -63,6 +65,35 @@ class ViewfinderStateTest {
         )
 
         assertEquals(AspectRatio.RATIO_4_3, state.aspectRatio())
+    }
+
+    @Test
+    fun toneAdjustment_onlyTargetsOrdinaryRearCaptures() {
+        val camera = state()
+        assertTrue(camera.allowsToneAdjustment())
+        assertTrue(camera.copy(flashMode = FlashMode.OFF).allowsToneAdjustment())
+
+        val front = camera.session.copy(lensFacing = LensFacing.FRONT)
+        val excluded = listOf(
+            camera.copy(isCaptureSession = true),
+            camera.copy(session = front),
+            camera.copy(session = camera.session.copy(isTorchOn = true)),
+            camera.copy(mode = CameraMode.NIGHT),
+            camera.copy(mode = CameraMode.VIDEO),
+            camera.copy(flashMode = FlashMode.AUTO),
+            camera.copy(flashMode = FlashMode.ON),
+            camera.copy(settings = CameraSettings(ultraHdr = true)),
+            camera.copy(settings = CameraSettings(selectHighestResolution = true)),
+            camera.copy(settings = CameraSettings(captureMode = CaptureMode.QUALITY)),
+            camera.copy(settings = CameraSettings(captureMode = CaptureMode.ZERO_SHUTTER_LAG)),
+        )
+        excluded.forEach { assertFalse(it.allowsToneAdjustment()) }
+    }
+
+    @Test
+    fun toneAdjustment_skipsShotsWhileAnEarlierPictureIsPending() {
+        val capture = ViewfinderCaptureState(pendingPictures = listOf(CompletableDeferred()))
+        assertFalse(state().copy(capture = capture).allowsToneAdjustment())
     }
 
     @Test

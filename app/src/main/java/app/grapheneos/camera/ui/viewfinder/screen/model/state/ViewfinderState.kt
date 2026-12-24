@@ -2,6 +2,7 @@ package app.grapheneos.camera.ui.viewfinder.screen.model.state
 
 import app.grapheneos.camera.data.core.model.AspectRatio
 import app.grapheneos.camera.data.core.model.CameraMode
+import app.grapheneos.camera.data.core.model.CaptureMode
 import app.grapheneos.camera.data.core.model.DeviceOrientation
 import app.grapheneos.camera.data.core.model.FlashMode
 import app.grapheneos.camera.data.core.model.LensFacing
@@ -73,6 +74,14 @@ data class ViewfinderState(
         val isAwaitingReview = capture.hasResult() || recording.isSaving
 
         return isCaptureSession && requiresVideoModeOnly && isAwaitingReview
+    }
+
+    fun allowsToneAdjustment(): Boolean {
+        return mode == CameraMode.CAMERA && !isCaptureSession &&
+            session.lensFacing == LensFacing.BACK && !session.isTorchOn &&
+            (flashMode == FlashMode.OFF || flashMode == FlashMode.LOW_LIGHT_BOOST) &&
+            settings.captureMode == CaptureMode.SPEED && !settings.ultraHdr &&
+            !settings.selectHighestResolution && capture.unsavedPictures == 0
     }
 
     fun includesLocation(): Boolean {

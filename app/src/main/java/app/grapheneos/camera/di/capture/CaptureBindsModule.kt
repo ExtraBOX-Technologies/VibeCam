@@ -4,6 +4,8 @@ import app.grapheneos.camera.domain.capture.coordinator.CapturedImagePipeline
 import app.grapheneos.camera.domain.capture.coordinator.CapturedImagePipelineImpl
 import app.grapheneos.camera.domain.capture.mapper.CapturedImageExifMapper
 import app.grapheneos.camera.domain.capture.mapper.CapturedImageExifMapperImpl
+import app.grapheneos.camera.domain.capture.mapper.PhotoToneMapper
+import app.grapheneos.camera.domain.capture.mapper.PhotoToneMapperImpl
 import app.grapheneos.camera.domain.capture.usecase.CreateRecordingOutput
 import app.grapheneos.camera.domain.capture.usecase.CreateRecordingOutputImpl
 import app.grapheneos.camera.domain.capture.usecase.DeleteStalePendingRecordings
@@ -36,6 +38,10 @@ internal abstract class CaptureBindsModule {
     abstract fun bindCapturedImageExifMapper(
         impl: CapturedImageExifMapperImpl,
     ): CapturedImageExifMapper
+
+    @Binds
+    @Reusable
+    abstract fun bindPhotoToneMapper(impl: PhotoToneMapperImpl): PhotoToneMapper
 
     @Binds
     @Reusable

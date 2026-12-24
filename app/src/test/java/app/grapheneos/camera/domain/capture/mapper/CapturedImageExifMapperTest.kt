@@ -24,6 +24,29 @@ class CapturedImageExifMapperTest {
     private val mapper = CapturedImageExifMapperImpl()
 
     @Test
+    fun map_afterReencoding_preservesOrientationAndHonorsExifRemoval() {
+        val original = withAttributes(
+            capturedImageBytes(),
+            ExifInterface.TAG_ORIENTATION to ExifInterface.ORIENTATION_ROTATE_90.toString(),
+            ExifInterface.TAG_MAKE to "Camera",
+        )
+        val adjusted = capturedImageBytes()
+        val result = mapper.map(
+            input(
+                jpegBytes = adjusted,
+                originalJpegBytes = original,
+                removeExif = true,
+                shouldUseExifOrientation = true,
+            ),
+        )
+
+        assertEquals(ExifInterface.ORIENTATION_ROTATE_90, orientationOf(result))
+        val exif = exifOf(result)
+        assertNull(exif.getAttribute(ExifInterface.TAG_MAKE))
+        assertEquals(CAPTURE_TIME, exif.getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL))
+    }
+
+    @Test
     fun map_withGeoTagging_attachesTheCoordinates() {
         val exif = exifOf(mapper.map(input(metadata = CaptureMetadata(location = location()))))
 
@@ -120,6 +143,7 @@ class CapturedImageExifMapperTest {
 
     private fun input(
         jpegBytes: ByteArray = capturedImageBytes(),
+        originalJpegBytes: ByteArray = jpegBytes,
         removeExif: Boolean = false,
         isUltraHdr: Boolean = false,
         orientationDegrees: Int = 0,
@@ -128,8 +152,7 @@ class CapturedImageExifMapperTest {
     ): CapturedImageExif {
         return CapturedImageExif(
             jpegBytes = jpegBytes,
-            uncroppedJpegBytes = jpegBytes,
-            isCropped = false,
+            originalJpegBytes = originalJpegBytes,
             orientationDegrees = orientationDegrees,
             shouldUseExifOrientation = shouldUseExifOrientation,
             metadata = metadata,

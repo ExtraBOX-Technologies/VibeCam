@@ -182,6 +182,7 @@ internal class ViewfinderCaptureDelegateImpl @Inject constructor(
                             removeExif = state.settings.removeExifAfterCapture,
                             targetThumbnailWidth = thumbnailSize.width,
                             targetThumbnailHeight = thumbnailSize.height,
+                            allowToneAdjustment = state.allowsToneAdjustment(),
                         ),
                         needsThumbnail = { host != null },
                         onEvent = { event ->

@@ -10,6 +10,7 @@ import android.os.Build
 import androidx.camera.core.ImageProxy
 import androidx.camera.core.internal.compat.workaround.ExifRotationAvailability
 import androidx.camera.core.internal.utils.ImageUtil
+import androidx.core.graphics.createBitmap
 import app.grapheneos.camera.data.camera.model.CapturedJpeg
 import app.grapheneos.camera.data.camera.model.CapturedJpegCropRect
 import java.io.ByteArrayOutputStream
@@ -19,7 +20,11 @@ interface JpegExtractor {
 
     fun extract(image: ImageProxy, jpegQuality: Int): CapturedJpeg
 
-    fun crop(jpeg: CapturedJpeg, jpegQuality: Int): ByteArray
+    fun crop(
+        jpeg: CapturedJpeg,
+        jpegQuality: Int,
+        transform: ((Bitmap) -> Unit)? = null,
+    ): ByteArray
 }
 
 internal class JpegExtractorImpl @Inject constructor() : JpegExtractor {
@@ -79,6 +84,7 @@ internal class JpegExtractorImpl @Inject constructor() : JpegExtractor {
     override fun crop(
         jpeg: CapturedJpeg,
         jpegQuality: Int,
+        transform: ((Bitmap) -> Unit)?,
     ): ByteArray {
         val cropRect = requireNotNull(jpeg.cropRect) {
             "the captured JPEG has nothing to crop"
@@ -92,14 +98,14 @@ internal class JpegExtractorImpl @Inject constructor() : JpegExtractor {
 
         val decoder = regionDecoder(jpeg.jpegBytes)
         val bitmap = try {
-            val region = decoder.decodeRegion(regionRect, BitmapFactory.Options())
-            checkNotNull(region) { "unable to decode the cropped region" }
+            decodeRegion(decoder = decoder, rect = regionRect, mutable = transform != null)
         } finally {
             decoder.recycle()
         }
 
         val output = ByteArrayOutputStream()
         try {
+            if (bitmap.isMutable) transform?.invoke(bitmap)
             val isEncoded = bitmap.compress(Bitmap.CompressFormat.JPEG, jpegQuality, output)
             check(isEncoded) { "unable to encode the cropped JPEG" }
         } finally {
@@ -107,6 +113,22 @@ internal class JpegExtractorImpl @Inject constructor() : JpegExtractor {
         }
 
         return output.toByteArray()
+    }
+
+    private fun decodeRegion(decoder: BitmapRegionDecoder, rect: Rect, mutable: Boolean): Bitmap {
+        // Some region decoders ignore inMutable. Supplying the destination avoids having to
+        // copy a full-resolution crop just to get a writable bitmap.
+        val options = BitmapFactory.Options()
+        if (mutable) {
+            options.inBitmap = createBitmap(width = rect.width(), height = rect.height())
+        }
+        var region: Bitmap? = null
+        try {
+            region = decoder.decodeRegion(rect, options)
+            return checkNotNull(region) { "unable to decode the cropped region" }
+        } finally {
+            if (region !== options.inBitmap) options.inBitmap?.recycle()
+        }
     }
 
     private fun isUltraHdr(imageFormat: Int): Boolean {

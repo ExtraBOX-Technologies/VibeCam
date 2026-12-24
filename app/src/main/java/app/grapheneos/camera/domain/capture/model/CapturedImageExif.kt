@@ -4,8 +4,7 @@ import java.time.ZonedDateTime
 
 class CapturedImageExif(
     val jpegBytes: ByteArray,
-    val uncroppedJpegBytes: ByteArray,
-    val isCropped: Boolean,
+    val originalJpegBytes: ByteArray,
     val orientationDegrees: Int,
     val shouldUseExifOrientation: Boolean,
     val metadata: CaptureMetadata,

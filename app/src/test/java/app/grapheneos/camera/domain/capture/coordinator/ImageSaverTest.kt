@@ -5,6 +5,7 @@ import androidx.camera.core.ImageProxy
 import app.grapheneos.camera.data.camera.model.CapturedJpeg
 import app.grapheneos.camera.data.camera.session.JpegExtractor
 import app.grapheneos.camera.domain.capture.mapper.CapturedImageExifMapper
+import app.grapheneos.camera.domain.capture.mapper.PhotoToneMapper
 import app.grapheneos.camera.domain.capture.model.CaptureImageRequest
 import app.grapheneos.camera.domain.capture.model.CaptureMetadata
 import app.grapheneos.camera.domain.capture.model.CapturedImageEvent
@@ -14,6 +15,7 @@ import app.grapheneos.camera.domain.capture.usecase.StoreCapturedImage
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import java.io.IOException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -24,6 +26,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -35,6 +38,7 @@ class ImageSaverTest {
 
     private val jpegExtractor = mockk<JpegExtractor>()
     private val exifMapper = mockk<CapturedImageExifMapper>()
+    private val toneMapper = mockk<PhotoToneMapper>()
     private val storeCapturedImage = mockk<StoreCapturedImage>()
 
     private val events = mutableListOf<CapturedImageEvent>()
@@ -100,10 +104,73 @@ class ImageSaverTest {
         }
     }
 
-    private suspend fun TestScope.captureImage() {
+    @Test
+    fun toneAdjustment_releasesTheShutterFirstAndStillProcessesExif() {
+        runTest {
+            val adjusted = byteArrayOf(1)
+            every { toneMapper.map(JPEG_BYTES, JPEG_QUALITY) } answers {
+                assertEquals(listOf(CapturedImageEvent.Captured), events)
+                adjusted
+            }
+
+            captureImage(allowToneAdjustment = true)
+
+            verify {
+                exifMapper.map(
+                    match { it.jpegBytes === adjusted && it.originalJpegBytes === JPEG_BYTES },
+                )
+            }
+            assertTrue(events.last() is CapturedImageEvent.Saved)
+        }
+    }
+
+    @Test
+    fun toneAdjustment_onEncodingFailure_runsExifOnTheOriginal() {
+        runTest {
+            every { toneMapper.map(any(), any()) } throws IllegalArgumentException()
+
+            captureImage(allowToneAdjustment = true)
+
+            verify { exifMapper.map(match { it.jpegBytes === JPEG_BYTES }) }
+            assertTrue(events.last() is CapturedImageEvent.Saved)
+        }
+    }
+
+    @Test
+    fun toneAdjustment_onAllocationFailure_runsExifOnTheOriginal() {
+        runTest {
+            every { toneMapper.map(any(), any()) } throws OutOfMemoryError()
+
+            captureImage(allowToneAdjustment = true)
+
+            verify { exifMapper.map(match { it.jpegBytes === JPEG_BYTES }) }
+            assertTrue(events.last() is CapturedImageEvent.Saved)
+        }
+    }
+
+    @Test
+    fun toneAdjustment_skipsUltraHdrWithoutLosingMetadataProcessing() {
+        runTest {
+            every { jpegExtractor.extract(any(), any()) } returns CapturedJpeg(
+                jpegBytes = JPEG_BYTES,
+                cropRect = null,
+                orientationDegrees = 0,
+                shouldUseExifOrientation = false,
+                isUltraHdr = true,
+            )
+
+            captureImage(allowToneAdjustment = true)
+
+            verify(exactly = 0) { toneMapper.map(any(), any()) }
+            verify { exifMapper.map(match { it.isUltraHdr && it.jpegBytes === JPEG_BYTES }) }
+        }
+    }
+
+    private suspend fun TestScope.captureImage(allowToneAdjustment: Boolean = false) {
         val dispatcher = UnconfinedTestDispatcher(testScheduler)
         val imageSaver = imageSaver(
             scope = backgroundScope,
+            allowToneAdjustment = allowToneAdjustment,
             dispatcher = dispatcher,
         )
 
@@ -113,6 +180,7 @@ class ImageSaverTest {
     private fun imageSaver(
         scope: CoroutineScope,
         dispatcher: CoroutineDispatcher,
+        allowToneAdjustment: Boolean,
     ): ImageSaver {
         return ImageSaver(
             request = CaptureImageRequest(
@@ -122,6 +190,7 @@ class ImageSaverTest {
                 removeExif = false,
                 targetThumbnailWidth = 1,
                 targetThumbnailHeight = 1,
+                allowToneAdjustment = allowToneAdjustment,
             ),
             metadata = CaptureMetadata(
                 reversedHorizontal = false,
@@ -132,6 +201,7 @@ class ImageSaverTest {
             onEvent = { events += it },
             storeCapturedImage = storeCapturedImage,
             exifMapper = exifMapper,
+            toneMapper = toneMapper,
             jpegExtractor = jpegExtractor,
             pipeline = inlinePipeline(scope, dispatcher),
             scope = scope,
